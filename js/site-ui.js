@@ -1560,6 +1560,182 @@
     }
   };
 
+  /* ── Fee MC World Interactive Map (/mc-map/, PJAX-aware) ── */
+
+  const initMcMapPage = () => {
+    const slot = document.getElementById('mc-map-embed-slot');
+    if (!slot || slot.dataset.mcMapBound === '1') return;
+    slot.dataset.mcMapBound = '1';
+
+    const MAP_HTTPS_ORIGIN =
+      window.location.hostname === 'luanyufei.cn' ||
+      window.location.hostname === 'www.luanyufei.cn' ||
+      /\.edgeone\.dev$/.test(window.location.hostname)
+        ? `${window.location.origin}/bluemap`
+        : 'https://luanyufei.cn/bluemap';
+    const MAP_DIRECT_HTTP = 'http://n3-10.yxsjcloud.com:20124';
+
+    const VIEW_HASHES = {
+      diorama: '#world:-192:64:-32:320:0.78:0.78:0:0:perspective',
+      flat: '#world:-192:64:-32:450:0:0:0:0:flat',
+      free3d: '#world:-192:64:-32:160:0.45:0.45:0:0:perspective',
+    };
+
+    const actionsEl = document.getElementById('mc-map-actions');
+    const actionsHost = document.getElementById('mc-map-actions-host');
+    const heroContainer =
+      document.querySelector('#page-site-info .fs-unified-hero') ||
+      document.getElementById('page-site-info');
+    if (actionsEl && heroContainer) {
+      heroContainer.appendChild(actionsEl);
+      actionsHost?.remove();
+    }
+
+    const overlay = document.getElementById('mc-map-overlay');
+    const stageEl = document.getElementById('mc-map-stage-text');
+    const pctEl = document.getElementById('mc-map-pct-text');
+    const fillEl = document.getElementById('mc-map-fill');
+    const detailEl = document.getElementById('mc-map-detail-text');
+    const extLink = document.getElementById('mc-map-external');
+    const fsBtn = document.getElementById('mc-map-fullscreen');
+    const viewBtns = Array.from(document.querySelectorAll('[data-mc-view]'));
+
+    const isHttpsPage = window.location.protocol === 'https:';
+    const embedOrigin = isHttpsPage ? MAP_HTTPS_ORIGIN.replace(/\/+$/, '') : MAP_DIRECT_HTTP;
+    const externalOrigin = embedOrigin;
+    let currentView = 'diorama';
+    let currentPct = 5;
+    let isReady = false;
+    let iframe = null;
+
+    const buildUrl = (origin, viewKey) =>
+      `${origin}/index.html?v=5${VIEW_HASHES[viewKey] || VIEW_HASHES.diorama}`;
+
+    const setProgress = (pct, stage, detail) => {
+      const clamped = Math.max(currentPct, Math.min(100, Math.round(pct)));
+      currentPct = clamped;
+      if (pctEl) pctEl.textContent = `${clamped}%`;
+      if (fillEl) fillEl.style.width = `${clamped}%`;
+      if (stage && stageEl) stageEl.textContent = stage;
+      if (typeof detail === 'string' && detail && detailEl) detailEl.textContent = detail;
+      if (clamped >= 100 && !isReady) {
+        isReady = true;
+        window.setTimeout(() => overlay?.classList.add('is-hidden'), 260);
+      }
+    };
+
+    const updateExternalLink = () => {
+      if (extLink) extLink.href = buildUrl(externalOrigin, currentView);
+    };
+
+    const signal = pageAbort.signal;
+
+    window.addEventListener(
+      'message',
+      (ev) => {
+        const d = ev.data;
+        if (!d || d.type !== 'feemc-bluemap-progress') return;
+        setProgress(d.pct, d.stage, d.detail);
+      },
+      { signal }
+    );
+
+    const watcher = window.setInterval(() => {
+      if (isReady || signal.aborted) {
+        window.clearInterval(watcher);
+        return;
+      }
+      if (currentPct < 14) setProgress(currentPct + 1);
+      if (!iframe) return;
+      try {
+        const iw = iframe.contentWindow;
+        const idoc = iframe.contentDocument;
+        if (!iw || !idoc || !idoc.body) return;
+        const txt = idoc.body.innerText || '';
+        const hasCanvas = !!idoc.querySelector('canvas');
+        const entries = iw.performance ? iw.performance.getEntriesByType('resource') : [];
+        let hasTex = false;
+        let tileCount = 0;
+        for (let i = 0; i < entries.length; i++) {
+          const n = entries[i].name || '';
+          if (n.indexOf('textures.json') !== -1) hasTex = true;
+          if (n.indexOf('/tiles/') !== -1) tileCount++;
+        }
+        if (hasTex && currentPct < 86) {
+          setProgress(86, '材质加载完成，正在渲染 3D 地形…', '');
+        }
+        if (hasCanvas && txt.indexOf('Loading') === -1 && hasTex && tileCount >= 3) {
+          setProgress(100, '地图加载完成', '');
+        }
+      } catch (e) {}
+    }, 300);
+
+    signal.addEventListener('abort', () => window.clearInterval(watcher), { once: true });
+
+    const mountIframe = () => {
+      if (signal.aborted || !slot.isConnected) return;
+      iframe = document.createElement('iframe');
+      iframe.className = 'mc-map-frame';
+      iframe.title = 'Fee MC World 互动地图';
+      iframe.allowFullscreen = true;
+      iframe.loading = 'eager';
+      iframe.referrerPolicy = 'no-referrer';
+      iframe.src = buildUrl(embedOrigin, currentView);
+      iframe.addEventListener(
+        'load',
+        () => {
+          if (!isHttpsPage) {
+            setProgress(65, '正在渲染 3D 地图…', '');
+            window.setTimeout(() => setProgress(100, '地图加载完成', ''), 2000);
+          }
+        },
+        { signal }
+      );
+      slot.insertBefore(iframe, overlay);
+    };
+
+    window.requestAnimationFrame(mountIframe);
+
+    viewBtns.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          const view = btn.getAttribute('data-mc-view');
+          if (!view || !VIEW_HASHES[view]) return;
+          currentView = view;
+          viewBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+          updateExternalLink();
+          if (iframe) {
+            try {
+              if (iframe.contentWindow && iframe.contentWindow.location.origin === window.location.origin) {
+                iframe.contentWindow.location.hash = VIEW_HASHES[view];
+                return;
+              }
+            } catch (e) {}
+            iframe.src = buildUrl(embedOrigin, currentView);
+          }
+        },
+        { signal }
+      );
+    });
+
+    if (fsBtn) {
+      fsBtn.addEventListener(
+        'click',
+        () => {
+          if (!document.fullscreenElement) {
+            (slot.requestFullscreen || slot.webkitRequestFullscreen || (() => {})).call(slot);
+          } else if (document.exitFullscreen) {
+            document.exitFullscreen();
+          }
+        },
+        { signal }
+      );
+    }
+
+    updateExternalLink();
+  };
+
   /* ── Boot & PJAX Re-Init Hook ── */
 
   const cleanupPageArtifacts = () => {
@@ -1582,6 +1758,7 @@
     initTrendPage();
     initLightbox();
     initRightside();
+    initMcMapPage();
     window.requestAnimationFrame(() => document.documentElement.classList.add('site-ready'));
   };
 
