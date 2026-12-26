@@ -878,6 +878,16 @@ body.is-home-page #nav.is-wordmark-visible .site-wordmark {
   }
 }
 
+/* Skip entrance fade-up delay during instant PJAX page switches */
+html.fs-pjax-visited .hero-display-title,
+html.fs-pjax-visited .hero-lead,
+html.fs-pjax-visited .hero-socials,
+html.fs-pjax-visited .hero-notice-card,
+html.fs-pjax-visited .hero-profile-card,
+html.fs-pjax-visited .hero-strip {
+  animation: none !important;
+}
+
 .hero-split {
   display: grid;
   grid-template-columns: minmax(220px, 0.92fr) minmax(260px, 1.18fr) minmax(290px, 350px);

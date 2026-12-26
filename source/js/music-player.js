@@ -1248,6 +1248,13 @@
       if (mobilePlaylistTab) mobilePlaylistTab.textContent = `歌单 (${viewedTracks.length})`;
       if (searchInput) searchInput.value = '';
 
+      if (studioEl.dataset.renderedPlaylist === pl.id && trackListEl.children.length === viewedTracks.length) {
+        trackRows = Array.from(trackListEl.querySelectorAll('.am-track-row'));
+        syncActiveRowUI(scrollActive);
+        renderPlaylistMenu();
+        return;
+      }
+
       const currentId = engine.getTrack()?.id || '';
       trackListEl.innerHTML = viewedTracks
         .map((t, i) => {
@@ -1271,6 +1278,7 @@
         })
         .join('');
 
+      studioEl.dataset.renderedPlaylist = pl.id;
       trackRows = Array.from(trackListEl.querySelectorAll('.am-track-row'));
       trackListEl.scrollTop = 0;
       syncActiveRowUI(scrollActive);
@@ -2079,6 +2087,7 @@
     const PJAX_CACHE_LIMIT = 40;
     const pjaxCache = new Map();
     const pjaxInFlight = new Map();
+    let parkedMusicStudio = null;
     let navToken = 0;
 
     // Slim top progress bar for uncached network navigations (zero flash on instant cache hits)
@@ -2120,16 +2129,16 @@
 
     const getPjaxCacheKey = (parsedUrl) => `${parsedUrl.pathname}${parsedUrl.search}`;
 
-    const setPjaxCache = (key, htmlText) => {
+    const setPjaxCache = (key, entry) => {
       if (pjaxCache.has(key)) pjaxCache.delete(key);
-      pjaxCache.set(key, htmlText);
+      pjaxCache.set(key, entry);
       if (pjaxCache.size > PJAX_CACHE_LIMIT) {
         const oldestKey = pjaxCache.keys().next().value;
         if (oldestKey) pjaxCache.delete(oldestKey);
       }
     };
 
-    const fetchPageHtml = (parsedUrl, priority = 'high') => {
+    const fetchPageEntry = (parsedUrl, priority = 'high') => {
       const key = getPjaxCacheKey(parsedUrl);
       if (pjaxCache.has(key)) {
         return Promise.resolve(pjaxCache.get(key));
@@ -2149,9 +2158,17 @@
           return res.text();
         })
         .then((htmlText) => {
-          setPjaxCache(key, htmlText);
+          const nextDoc = new DOMParser().parseFromString(htmlText, 'text/html');
+          const nextWrap = nextDoc.getElementById('body-wrap');
+          if (!nextWrap) throw new Error('Missing #body-wrap');
+          const entry = {
+            title: nextDoc.title || document.title,
+            bodyClass: nextDoc.body.className || '',
+            bodyWrap: document.importNode(nextWrap, true),
+          };
+          setPjaxCache(key, entry);
           pjaxInFlight.delete(key);
-          return htmlText;
+          return entry;
         })
         .catch((err) => {
           pjaxInFlight.delete(key);
@@ -2162,7 +2179,7 @@
       return promise;
     };
 
-    const prefetchUrl = (rawHref) => {
+    const prefetchUrl = (rawHref, allowCurrent = false) => {
       if (navigator.connection?.saveData) return;
       let parsedUrl;
       try {
@@ -2172,9 +2189,9 @@
       }
       if (parsedUrl.origin !== window.location.origin) return;
       const key = getPjaxCacheKey(parsedUrl);
-      if (key === `${window.location.pathname}${window.location.search}`) return;
+      if (!allowCurrent && key === `${window.location.pathname}${window.location.search}`) return;
       if (pjaxCache.has(key) || pjaxInFlight.has(key)) return;
-      fetchPageHtml(parsedUrl, 'low').catch(() => {});
+      fetchPageEntry(parsedUrl, 'low').catch(() => {});
     };
 
     const navigatePjax = async (targetUrl, pushHistory = true) => {
@@ -2196,13 +2213,11 @@
       if (!isCached) startPjaxBar();
 
       try {
-        const htmlText = await fetchPageHtml(parsedUrl, 'high');
+        const entry = await fetchPageEntry(parsedUrl, 'high');
         if (token !== navToken) return;
 
-        const nextDoc = new DOMParser().parseFromString(htmlText, 'text/html');
-        const nextWrap = nextDoc.getElementById('body-wrap');
         const curWrap = document.getElementById('body-wrap');
-        if (!nextWrap || !curWrap) throw new Error('Missing #body-wrap');
+        if (!curWrap) throw new Error('Missing #body-wrap');
 
         // Unmount previous music view cleanly (leaves persistent Audio untouched!)
         if (cleanupView) {
@@ -2210,9 +2225,26 @@
           cleanupView = null;
         }
 
-        document.title = nextDoc.title || document.title;
-        document.body.className = nextDoc.body.className || '';
-        curWrap.replaceWith(document.importNode(nextWrap, true));
+        // Keep-Alive: detach live /music/ studio DOM instead of destroying decoded album covers & lyrics
+        const liveMusicStudio = document.getElementById('fs-music-studio');
+        if (liveMusicStudio) {
+          parkedMusicStudio = liveMusicStudio;
+          liveMusicStudio.remove();
+        }
+
+        document.documentElement.classList.add('fs-pjax-visited');
+        document.title = entry.title || document.title;
+        document.body.className = entry.bodyClass || '';
+
+        const clonedWrap = entry.bodyWrap.cloneNode(true);
+        if (parkedMusicStudio) {
+          const placeholderStudio = clonedWrap.querySelector('#fs-music-studio');
+          if (placeholderStudio) {
+            placeholderStudio.replaceWith(parkedMusicStudio);
+            parkedMusicStudio = null;
+          }
+        }
+        curWrap.replaceWith(clonedWrap);
 
         if (pushHistory) {
           history.pushState({ fsPjax: true }, '', parsedUrl.pathname + parsedUrl.search + parsedUrl.hash);
@@ -2252,7 +2284,7 @@
         hoverPrefetchTimer = window.setTimeout(() => {
           hoverPrefetchTimer = 0;
           prefetchUrl(link.href);
-        }, 45);
+        }, 35);
       }
     };
 
@@ -2279,19 +2311,16 @@
       navigatePjax(window.location.href, false);
     });
 
-    // Warm up primary navbar routes in the background after initial page idle
+    // Warm up current page + primary navbar routes shortly after load for instant tab switching
     const warmPrimaryNav = () => {
       if (navigator.connection?.saveData) return;
+      prefetchUrl(window.location.href, true);
       const navLinks = Array.from(document.querySelectorAll('#nav .menus_items a.site-page[href]'));
       navLinks.forEach((a, idx) => {
-        window.setTimeout(() => prefetchUrl(a.href), 600 + idx * 180);
+        window.setTimeout(() => prefetchUrl(a.href), 120 + idx * 80);
       });
     };
-    if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(warmPrimaryNav, { timeout: 2500 });
-    } else {
-      window.setTimeout(warmPrimaryNav, 1200);
-    }
+    window.setTimeout(warmPrimaryNav, 180);
 
     await mountForCurrentPage();
   };
