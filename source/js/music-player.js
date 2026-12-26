@@ -2105,18 +2105,15 @@
     const startPjaxBar = () => {
       if (barHideTimer) { clearTimeout(barHideTimer); barHideTimer = 0; }
       if (barDelayTimer) { clearTimeout(barDelayTimer); barDelayTimer = 0; }
-      barDelayTimer = window.setTimeout(() => {
-        barDelayTimer = 0;
-        pjaxBar.classList.remove('is-done');
-        pjaxBar.classList.add('is-loading');
-      }, 75);
+      pjaxBar.classList.remove('is-loading', 'is-done');
+      void pjaxBar.offsetWidth;
+      pjaxBar.classList.add('is-loading');
     };
 
     const finishPjaxBar = () => {
       if (barDelayTimer) {
         clearTimeout(barDelayTimer);
         barDelayTimer = 0;
-        return;
       }
       if (!pjaxBar.classList.contains('is-loading')) return;
       pjaxBar.classList.remove('is-loading');
@@ -2124,7 +2121,7 @@
       barHideTimer = window.setTimeout(() => {
         barHideTimer = 0;
         pjaxBar.classList.remove('is-done');
-      }, 260);
+      }, 280);
     };
 
     const getPjaxCacheKey = (parsedUrl) => `${parsedUrl.pathname}${parsedUrl.search}`;
@@ -2258,13 +2255,12 @@
           window.scrollTo(0, 0);
         }
 
-        finishPjaxBar();
-
         // Re-initialize UI modules, games studio, footer brand & attach live persistent music engine
         if (typeof window.__fsReinitPage === 'function') window.__fsReinitPage();
         if (typeof window.__fsInitGamesStudio === 'function') window.__fsInitGamesStudio();
         if (typeof window.__fsInitFooterBrand === 'function') window.__fsInitFooterBrand();
         await mountForCurrentPage();
+        finishPjaxBar();
       } catch (err) {
         finishPjaxBar();
         if (token === navToken) {
