@@ -2076,7 +2076,106 @@
       }
     };
 
+    const PJAX_CACHE_LIMIT = 40;
+    const pjaxCache = new Map();
+    const pjaxInFlight = new Map();
     let navToken = 0;
+
+    // Slim top progress bar for uncached network navigations (zero flash on instant cache hits)
+    let pjaxBar = document.getElementById('fs-pjax-bar');
+    if (!pjaxBar) {
+      pjaxBar = document.createElement('div');
+      pjaxBar.id = 'fs-pjax-bar';
+      pjaxBar.className = 'fs-pjax-bar';
+      pjaxBar.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(pjaxBar);
+    }
+    let barDelayTimer = 0;
+    let barHideTimer = 0;
+
+    const startPjaxBar = () => {
+      if (barHideTimer) { clearTimeout(barHideTimer); barHideTimer = 0; }
+      if (barDelayTimer) { clearTimeout(barDelayTimer); barDelayTimer = 0; }
+      barDelayTimer = window.setTimeout(() => {
+        barDelayTimer = 0;
+        pjaxBar.classList.remove('is-done');
+        pjaxBar.classList.add('is-loading');
+      }, 75);
+    };
+
+    const finishPjaxBar = () => {
+      if (barDelayTimer) {
+        clearTimeout(barDelayTimer);
+        barDelayTimer = 0;
+        return;
+      }
+      if (!pjaxBar.classList.contains('is-loading')) return;
+      pjaxBar.classList.remove('is-loading');
+      pjaxBar.classList.add('is-done');
+      barHideTimer = window.setTimeout(() => {
+        barHideTimer = 0;
+        pjaxBar.classList.remove('is-done');
+      }, 260);
+    };
+
+    const getPjaxCacheKey = (parsedUrl) => `${parsedUrl.pathname}${parsedUrl.search}`;
+
+    const setPjaxCache = (key, htmlText) => {
+      if (pjaxCache.has(key)) pjaxCache.delete(key);
+      pjaxCache.set(key, htmlText);
+      if (pjaxCache.size > PJAX_CACHE_LIMIT) {
+        const oldestKey = pjaxCache.keys().next().value;
+        if (oldestKey) pjaxCache.delete(oldestKey);
+      }
+    };
+
+    const fetchPageHtml = (parsedUrl, priority = 'high') => {
+      const key = getPjaxCacheKey(parsedUrl);
+      if (pjaxCache.has(key)) {
+        return Promise.resolve(pjaxCache.get(key));
+      }
+      if (pjaxInFlight.has(key)) {
+        return pjaxInFlight.get(key);
+      }
+
+      const fetchOpts = { credentials: 'same-origin' };
+      if (priority) fetchOpts.priority = priority;
+
+      const promise = fetch(parsedUrl.href, fetchOpts)
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const contentType = res.headers.get('content-type') || '';
+          if (!contentType.includes('text/html')) throw new Error('Not HTML');
+          return res.text();
+        })
+        .then((htmlText) => {
+          setPjaxCache(key, htmlText);
+          pjaxInFlight.delete(key);
+          return htmlText;
+        })
+        .catch((err) => {
+          pjaxInFlight.delete(key);
+          throw err;
+        });
+
+      pjaxInFlight.set(key, promise);
+      return promise;
+    };
+
+    const prefetchUrl = (rawHref) => {
+      if (navigator.connection?.saveData) return;
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(rawHref, window.location.origin);
+      } catch (e) {
+        return;
+      }
+      if (parsedUrl.origin !== window.location.origin) return;
+      const key = getPjaxCacheKey(parsedUrl);
+      if (key === `${window.location.pathname}${window.location.search}`) return;
+      if (pjaxCache.has(key) || pjaxInFlight.has(key)) return;
+      fetchPageHtml(parsedUrl, 'low').catch(() => {});
+    };
 
     const navigatePjax = async (targetUrl, pushHistory = true) => {
       const token = ++navToken;
@@ -2092,16 +2191,12 @@
       const searchDialog = document.querySelector('dialog.site-search-dialog');
       if (searchDialog && searchDialog.open) searchDialog.close();
 
-      try {
-        const res = await fetch(parsedUrl.href, {
-          headers: { 'X-Requested-With': 'FS-PJAX' },
-          credentials: 'same-origin',
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const contentType = res.headers.get('content-type') || '';
-        if (!contentType.includes('text/html')) throw new Error('Not HTML');
+      const key = getPjaxCacheKey(parsedUrl);
+      const isCached = pjaxCache.has(key);
+      if (!isCached) startPjaxBar();
 
-        const htmlText = await res.text();
+      try {
+        const htmlText = await fetchPageHtml(parsedUrl, 'high');
         if (token !== navToken) return;
 
         const nextDoc = new DOMParser().parseFromString(htmlText, 'text/html');
@@ -2131,17 +2226,47 @@
           window.scrollTo(0, 0);
         }
 
+        finishPjaxBar();
+
         // Re-initialize UI modules, games studio, footer brand & attach live persistent music engine
         if (typeof window.__fsReinitPage === 'function') window.__fsReinitPage();
         if (typeof window.__fsInitGamesStudio === 'function') window.__fsInitGamesStudio();
         if (typeof window.__fsInitFooterBrand === 'function') window.__fsInitFooterBrand();
         await mountForCurrentPage();
       } catch (err) {
+        finishPjaxBar();
         if (token === navToken) {
           window.location.href = parsedUrl.href;
         }
       }
     };
+
+    // Speculative hover & touchstart prefetch for instant perceived navigation
+    let hoverPrefetchTimer = 0;
+    const schedulePrefetch = (link, immediate = false) => {
+      if (!link || !shouldUsePjax(link, { button: 0 })) return;
+      if (hoverPrefetchTimer) { clearTimeout(hoverPrefetchTimer); hoverPrefetchTimer = 0; }
+      if (immediate) {
+        prefetchUrl(link.href);
+      } else {
+        hoverPrefetchTimer = window.setTimeout(() => {
+          hoverPrefetchTimer = 0;
+          prefetchUrl(link.href);
+        }, 45);
+      }
+    };
+
+    document.addEventListener('pointerover', (event) => {
+      const link = event.target?.closest?.('a[href]');
+      if (!link) return;
+      const isNavLink = Boolean(link.closest('#nav'));
+      schedulePrefetch(link, isNavLink);
+    }, { passive: true });
+
+    document.addEventListener('touchstart', (event) => {
+      const link = event.target?.closest?.('a[href]');
+      if (link) schedulePrefetch(link, true);
+    }, { passive: true });
 
     document.addEventListener('click', (event) => {
       const link = event.target?.closest?.('a[href]');
@@ -2153,6 +2278,20 @@
     window.addEventListener('popstate', () => {
       navigatePjax(window.location.href, false);
     });
+
+    // Warm up primary navbar routes in the background after initial page idle
+    const warmPrimaryNav = () => {
+      if (navigator.connection?.saveData) return;
+      const navLinks = Array.from(document.querySelectorAll('#nav .menus_items a.site-page[href]'));
+      navLinks.forEach((a, idx) => {
+        window.setTimeout(() => prefetchUrl(a.href), 600 + idx * 180);
+      });
+    };
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(warmPrimaryNav, { timeout: 2500 });
+    } else {
+      window.setTimeout(warmPrimaryNav, 1200);
+    }
 
     await mountForCurrentPage();
   };
