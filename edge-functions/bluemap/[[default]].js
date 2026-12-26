@@ -33,7 +33,7 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
 
   function checkReady() {
     if (readySent) return;
-    if (texDone && !isLoadingVisible() && document.querySelector("canvas")) {
+    if (texDone && tilesDone >= 3 && !isLoadingVisible() && document.querySelector("canvas")) {
       readySent = true;
       notify(100, "地图加载完成", "");
     }

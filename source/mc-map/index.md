@@ -6,21 +6,32 @@ comments: false
 
 {% raw %}
 <style>
-  body.is-mc-map-page #page-site-info .fs-unified-hero {
+  body.is-mc-map-page #page-header #page-site-info {
+    position: relative !important;
+    z-index: 3 !important;
+    width: min(calc(100% - 4rem), 1280px) !important;
+    pointer-events: auto !important;
+  }
+  body.is-mc-map-page #page-header #page-site-info .fs-unified-hero {
     display: flex !important;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1.25rem;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.75rem 1.25rem !important;
+    width: 100% !important;
   }
   body.is-mc-map-page #page-site-info .fs-hero-title {
     margin: 0 !important;
   }
   .mc-map-actions {
+    position: relative;
+    z-index: 4;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.45rem;
+    pointer-events: auto;
   }
   .mc-map-actions-fallback {
     display: flex;
@@ -220,7 +231,7 @@ comments: false
   var iframe = null;
 
   function buildUrl(origin, viewKey) {
-    return origin + "/index.html?v=3" + (VIEW_HASHES[viewKey] || VIEW_HASHES.diorama);
+    return origin + "/index.html?v=4" + (VIEW_HASHES[viewKey] || VIEW_HASHES.diorama);
   }
 
   function setProgress(pct, stage, detail) {
@@ -274,7 +285,7 @@ comments: false
       if (hasTex && currentPct < 86) {
         setProgress(86, "材质加载完成，正在渲染 3D 地形…", "");
       }
-      if (hasCanvas && txt.indexOf("Loading") === -1 && (hasTex || tileCount >= 2)) {
+      if (hasCanvas && txt.indexOf("Loading") === -1 && hasTex && tileCount >= 3) {
         setProgress(100, "地图加载完成", "");
       }
     } catch (e) {}
