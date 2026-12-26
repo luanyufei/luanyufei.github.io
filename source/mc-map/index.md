@@ -231,7 +231,7 @@ comments: false
   var iframe = null;
 
   function buildUrl(origin, viewKey) {
-    return origin + "/index.html?v=4" + (VIEW_HASHES[viewKey] || VIEW_HASHES.diorama);
+    return origin + "/index.html?v=5" + (VIEW_HASHES[viewKey] || VIEW_HASHES.diorama);
   }
 
   function setProgress(pct, stage, detail) {
