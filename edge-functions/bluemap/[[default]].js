@@ -5,14 +5,15 @@ export async function onRequest(context) {
   const url = new URL(request.url);
 
   if (url.pathname === "/bluemap") {
-    return Response.redirect(url.origin + "/bluemap/" + url.search, 301);
+    return Response.redirect(url.origin + "/bluemap/index.html" + url.search, 301);
   }
 
-  const subPath = url.pathname.replace(/^\/bluemap/, "") || "/";
+  let subPath = url.pathname.replace(/^\/bluemap/, "") || "/index.html";
+  if (subPath === "/") subPath = "/index.html";
   const targetUrl = ORIGIN + subPath + url.search;
 
   const reqHeaders = new Headers();
-  for (const name of ["accept", "accept-encoding", "if-modified-since", "if-none-match"]) {
+  for (const name of ["accept", "if-modified-since", "if-none-match"]) {
     const val = request.headers.get(name);
     if (val) reqHeaders.set(name, val);
   }
@@ -32,12 +33,16 @@ export async function onRequest(context) {
   }
 
   const resHeaders = new Headers(upstream.headers);
-  resHeaders.set("access-control-allow-origin", "*");
+  // fetch() in EdgeOne auto-decompresses gzip responses; strip stale encoding/length headers so browsers don't fail with ERR_CONTENT_DECODING_FAILED
+  resHeaders.delete("content-encoding");
+  resHeaders.delete("content-length");
+  resHeaders.delete("transfer-encoding");
   resHeaders.delete("x-frame-options");
+  resHeaders.set("access-control-allow-origin", "*");
 
   if (/\/live\/(players|markers)\.json$/i.test(subPath)) {
     resHeaders.set("cache-control", "public, max-age=5");
-  } else if (subPath === "/" || /\.html$/i.test(subPath)) {
+  } else if (subPath === "/index.html" || /\.html$/i.test(subPath)) {
     resHeaders.set("cache-control", "public, max-age=300");
   } else {
     resHeaders.set("cache-control", "public, max-age=3600");

@@ -164,7 +164,7 @@ comments: false
   var iframe = null;
 
   function buildUrl(origin, viewKey) {
-    return origin + "/" + (VIEW_HASHES[viewKey] || VIEW_HASHES.diorama);
+    return origin + "/index.html" + (VIEW_HASHES[viewKey] || VIEW_HASHES.diorama);
   }
 
   function updateExternalLink() {
