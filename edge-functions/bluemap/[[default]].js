@@ -2,7 +2,8 @@ const ORIGIN = "http://n3-10.yxsjcloud.com:20124";
 const CACHE_NAME = "feemc-bluemap-edge-v2";
 const ESTIMATED_TEXTURES_BYTES = "30104988";
 
-const INJECTED_BRIDGE_SCRIPT = `<script>
+// Use String.raw so regexes/escapes are never mangled by template literal parsing
+const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
 (function () {
   var CACHE_KEY = "feemc-bluemap-client-v1";
   var TEX_TTL_MS = 24 * 60 * 60 * 1000;
@@ -24,36 +25,38 @@ const INJECTED_BRIDGE_SCRIPT = `<script>
     } catch (e) {}
   }
 
-  function isLoadingTextVisible() {
+  function isLoadingVisible() {
     var txt = (document.body && document.body.innerText) || "";
-    return /Loading map|Loading/i.test(txt);
+    return txt.indexOf("Loading") !== -1;
   }
 
   function checkReady() {
     if (readySent) return;
-    if (texDone && !isLoadingTextVisible() && (tilesDone >= 2 || document.querySelector("canvas"))) {
+    if (texDone && !isLoadingVisible() && document.querySelector("canvas")) {
       readySent = true;
       notify(100, "地图加载完成", "");
     }
   }
 
-  notify(8, "正在初始化 BlueMap 引擎…", "");
+  notify(10, "正在初始化 BlueMap 引擎…", "");
 
   if (origFetch) {
     window.fetch = function (input, init) {
       var rawUrl = typeof input === "string" ? input : (input && input.url ? input.url : "");
       var absUrl = rawUrl;
       try { absUrl = new URL(rawUrl, window.location.href).href; } catch (e) {}
+      var basePath = absUrl.split("?")[0];
 
-      // 1. Intercept textures.json: strip random ?digits cache-buster, use Browser Cache API + real byte progress
-      if (/\/textures\.json(\?|$)/i.test(absUrl)) {
-        var cleanUrl = absUrl.replace(/\?\d+$/, "");
-        var fetchReq = function () {
-          notify(16, "正在下载 ATM10A 模组材质图集…", "首次访问需加载全模组材质，之后自动缓存秒开");
+      // 1. textures.json: Browser Cache API + real-time byte download progress
+      if (basePath.endsWith("/textures.json")) {
+        var cleanUrl = basePath;
+        var doNetworkFetch = function () {
+          notify(18, "正在下载 ATM10A 模组材质图集…", "首次访问需加载全模组材质，完成后自动缓存");
           return origFetch(cleanUrl, init).then(function (res) {
             if (!res.ok || !res.body || !res.body.getReader) {
               texDone = true;
-              notify(85, "材质加载完成，正在加载地形…", "");
+              notify(86, "材质加载完成，正在构建 3D 沙盘…", "");
+              setTimeout(checkReady, 200);
               return res;
             }
             var total = Number(res.headers.get("content-length")) || Number(res.headers.get("x-estimated-bytes")) || 30104988;
@@ -75,8 +78,8 @@ const INJECTED_BRIDGE_SCRIPT = `<script>
                     }).catch(function () {});
                   }
                   texDone = true;
-                  notify(85, "材质解析中，正在构建 3D 沙盘地形…", "");
-                  setTimeout(checkReady, 300);
+                  notify(86, "材质解析完成，正在渲染 3D 地形…", "");
+                  setTimeout(checkReady, 250);
                   return new Response(blob, { status: res.status, statusText: res.statusText, headers: outHeaders });
                 }
                 chunks.push(step.value);
@@ -85,7 +88,7 @@ const INJECTED_BRIDGE_SCRIPT = `<script>
                 if (now - lastEmit > 120) {
                   lastEmit = now;
                   var ratio = Math.min(1, loaded / total);
-                  var pct = 16 + Math.round(ratio * 68);
+                  var pct = 18 + Math.round(ratio * 66);
                   notify(
                     pct,
                     "正在下载 ATM10A 模组材质图集…",
@@ -106,29 +109,28 @@ const INJECTED_BRIDGE_SCRIPT = `<script>
                 var ts = Number(hit.headers.get("x-feemc-cached-at") || 0);
                 if (!ts || (Date.now() - ts < TEX_TTL_MS)) {
                   texDone = true;
-                  notify(84, "已命中本地材质缓存，正在构建 3D 沙盘…", "秒开模式");
-                  setTimeout(checkReady, 300);
+                  notify(85, "已命中本地材质缓存，正在渲染地形…", "极速缓存模式");
+                  setTimeout(checkReady, 200);
                   return hit;
                 }
               }
-              return fetchReq();
+              return doNetworkFetch();
             });
-          }).catch(fetchReq);
+          }).catch(doNetworkFetch);
         }
-        return fetchReq();
+        return doNetworkFetch();
       }
 
-      // 2. Replace random ?digits cache-buster on tiles with 1-hour bucket so EdgeOne & browser cache hit cleanly
-      if (/\/tiles\//i.test(absUrl)) {
+      // 2. Terrain tiles: track progress and use 1-hour cache bucket
+      if (basePath.indexOf("/tiles/") !== -1) {
         var hourBucket = Math.floor(Date.now() / 3600000);
-        var stableTileUrl = absUrl.replace(/\?\d+$/, "") + "?h=" + hourBucket;
-        var nextInput = (typeof input === "string") ? stableTileUrl : new Request(stableTileUrl, input);
-        return origFetch(nextInput, init).then(function (res) {
+        var stableUrl = basePath + "?h=" + hourBucket;
+        var nextReq = (typeof input === "string") ? stableUrl : new Request(stableUrl, input);
+        return origFetch(nextReq, init).then(function (res) {
           if (!readySent) {
             tilesDone++;
             if (texDone) {
-              var p = Math.min(98, 85 + tilesDone * 2);
-              notify(p, "正在加载 3D 地形切片…", "已载入 " + tilesDone + " 块");
+              notify(Math.min(98, 86 + tilesDone * 2), "正在加载 3D 地形切片…", "已载入 " + tilesDone + " 块");
             }
             checkReady();
           }
@@ -136,8 +138,8 @@ const INJECTED_BRIDGE_SCRIPT = `<script>
         });
       }
 
-      if (/\/settings\.json(\?|$)/i.test(absUrl)) {
-        notify(13, "正在读取世界配置…", "");
+      if (basePath.endsWith("/settings.json")) {
+        notify(15, "正在读取世界配置…", "");
       }
 
       return origFetch(input, init);
@@ -150,15 +152,7 @@ const INJECTED_BRIDGE_SCRIPT = `<script>
       return;
     }
     checkReady();
-  }, 250);
-
-  // Failsafe: never leave progress overlay stuck forever if BlueMap already rendered
-  setTimeout(function () {
-    if (!readySent && !isLoadingTextVisible() && document.querySelector("canvas")) {
-      readySent = true;
-      notify(100, "地图加载完成", "");
-    }
-  }, 15000);
+  }, 200);
 })();
 </script>`;
 
@@ -177,12 +171,9 @@ export async function onRequest(context) {
   const isImmutableAsset = /^\/assets\//i.test(subPath) || /^\/lang\//i.test(subPath);
   const isTile = /\/tiles\//i.test(subPath);
 
-  // Strip BlueMap's random ?123456 cache-buster when fetching from origin for stable caching
   const stripQuery = isTextures || isImmutableAsset || isTile || isIndexHtml || /\/settings\.json$/i.test(subPath);
-  const upstreamQuery = stripQuery ? "" : url.search;
-  const targetUrl = ORIGIN + subPath + upstreamQuery;
+  const targetUrl = ORIGIN + subPath + (stripQuery ? "" : url.search);
 
-  // Try EdgeOne independent cache for fast static assets, settings, and tiles (skip live endpoints & huge 30MB textures.json)
   const useEdgeCache = request.method === "GET" && !isLive && !isTextures && !isIndexHtml;
   const hourBucket = Math.floor(Date.now() / 3600000);
   const cacheKeyUrl = isImmutableAsset
@@ -233,7 +224,6 @@ export async function onRequest(context) {
   }
 
   const resHeaders = new Headers(upstream.headers);
-  // EdgeOne fetch() auto-decompresses gzip upstream bodies; strip stale encoding/length headers
   resHeaders.delete("content-encoding");
   resHeaders.delete("content-length");
   resHeaders.delete("transfer-encoding");
@@ -254,7 +244,6 @@ export async function onRequest(context) {
     resHeaders.set("cache-control", "public, max-age=3600, s-maxage=3600");
   }
 
-  // Inject lightweight progress + local Cache API bridge into BlueMap's index.html
   if (isIndexHtml && upstream.ok && request.method !== "HEAD") {
     let html = await upstream.text();
     if (html.includes("</head>")) {

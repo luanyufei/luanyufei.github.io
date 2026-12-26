@@ -85,18 +85,29 @@ comments: false
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.9rem;
+    gap: 1rem;
     padding: 2rem 1.5rem;
     background: var(--fs-surface, #191917);
-    transition: opacity 380ms ease, visibility 380ms ease;
+    transition: opacity 360ms ease, visibility 360ms ease;
   }
   .mc-map-progress-overlay.is-hidden {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
   }
+  #article-container .mc-map-progress-overlay img.mc-map-logo {
+    width: 210px !important;
+    max-width: 210px !important;
+    height: auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
   .mc-map-progress-box {
-    width: min(360px, 86%);
+    width: min(380px, 88%);
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
@@ -106,7 +117,7 @@ comments: false
     align-items: baseline;
     justify-content: space-between;
     gap: 0.75rem;
-    font-size: 0.84rem;
+    font-size: 0.85rem;
     color: var(--fs-ink);
   }
   .mc-map-progress-stage {
@@ -163,7 +174,7 @@ comments: false
 
   <div class="mc-map-stage" id="mc-map-embed-slot">
     <div class="mc-map-progress-overlay" id="mc-map-overlay" role="status" aria-live="polite">
-      <img class="mc-map-placeholder-logo no-lazy no-lightbox" src="/image/feemcworld-logo.webp" alt="Fee MC World" width="200" height="100">
+      <img class="mc-map-logo no-lazy no-lightbox" src="/image/feemcworld-logo.webp" alt="Fee MC World" width="210" height="105">
       <div class="mc-map-progress-box">
         <div class="mc-map-progress-head">
           <span class="mc-map-progress-stage" id="mc-map-stage-text">正在连接 Fee MC World 互动地图…</span>
@@ -226,7 +237,7 @@ comments: false
       isReady = true;
       setTimeout(function () {
         if (overlay) overlay.classList.add("is-hidden");
-      }, 280);
+      }, 260);
     }
   }
 
@@ -234,40 +245,68 @@ comments: false
     if (extLink) extLink.href = buildUrl(externalOrigin, currentView);
   }
 
-  // Listen to real-time progress events from BlueMap's injected bridge script
   window.addEventListener("message", function (ev) {
     var d = ev.data;
     if (!d || d.type !== "feemc-bluemap-progress") return;
     setProgress(d.pct, d.stage, d.detail);
   });
 
-  // Gentle trickle progress while waiting for the first bridge message (e.g. cold edge start)
-  var trickle = setInterval(function () {
+  // Same-origin fallback observer: guarantees overlay always completes even if messages arrive early or cached
+  var watcher = setInterval(function () {
     if (isReady) {
-      clearInterval(trickle);
+      clearInterval(watcher);
       return;
     }
     if (currentPct < 14) {
       setProgress(currentPct + 1);
     }
-  }, 600);
+    if (!iframe) return;
+    try {
+      var iw = iframe.contentWindow;
+      var idoc = iframe.contentDocument;
+      if (!iw || !idoc || !idoc.body) return;
+      var txt = idoc.body.innerText || "";
+      var hasCanvas = !!idoc.querySelector("canvas");
+      var entries = iw.performance ? iw.performance.getEntriesByType("resource") : [];
+      var hasTex = false;
+      var tileCount = 0;
+      for (var i = 0; i < entries.length; i++) {
+        var n = entries[i].name || "";
+        if (n.indexOf("textures.json") !== -1) hasTex = true;
+        if (n.indexOf("/tiles/") !== -1) tileCount++;
+      }
+      if (hasTex && currentPct < 86) {
+        setProgress(86, "材质加载完成，正在渲染 3D 地形…", "");
+      }
+      if (hasCanvas && txt.indexOf("Loading") === -1 && (hasTex || tileCount >= 2)) {
+        setProgress(100, "地图加载完成", "");
+      }
+    } catch (e) {}
+  }, 300);
 
-  // Mount iframe behind the progress overlay
-  iframe = document.createElement("iframe");
-  iframe.className = "mc-map-frame";
-  iframe.title = "Fee MC World 互动地图";
-  iframe.allowFullscreen = true;
-  iframe.loading = "eager";
-  iframe.referrerPolicy = "no-referrer";
-  iframe.src = buildUrl(embedOrigin, currentView);
-  iframe.addEventListener("load", function () {
-    // If direct HTTP (local dev, no injected bridge), finish smoothly after BlueMap loads
-    if (!isHttpsPage) {
-      setProgress(60, "正在渲染 3D 地图…", "");
-      setTimeout(function () { setProgress(100, "地图加载完成", ""); }, 2500);
-    }
-  });
-  slot.insertBefore(iframe, overlay);
+  // Mount iframe on next animation frame so parent document load completes immediately
+  function mountIframe() {
+    iframe = document.createElement("iframe");
+    iframe.className = "mc-map-frame";
+    iframe.title = "Fee MC World 互动地图";
+    iframe.allowFullscreen = true;
+    iframe.loading = "eager";
+    iframe.referrerPolicy = "no-referrer";
+    iframe.src = buildUrl(embedOrigin, currentView);
+    iframe.addEventListener("load", function () {
+      if (!isHttpsPage) {
+        setProgress(65, "正在渲染 3D 地图…", "");
+        setTimeout(function () { setProgress(100, "地图加载完成", ""); }, 2000);
+      }
+    });
+    slot.insertBefore(iframe, overlay);
+  }
+
+  if (typeof window.requestAnimationFrame === "function") {
+    window.requestAnimationFrame(mountIframe);
+  } else {
+    setTimeout(mountIframe, 0);
+  }
 
   viewBtns.forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -278,7 +317,6 @@ comments: false
       updateExternalLink();
       if (iframe) {
         try {
-          // Same-origin hash switch: instant camera change without reloading textures.json!
           if (iframe.contentWindow && iframe.contentWindow.location.origin === window.location.origin) {
             iframe.contentWindow.location.hash = VIEW_HASHES[view];
             return;
