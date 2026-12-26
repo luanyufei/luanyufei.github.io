@@ -3,6 +3,9 @@ title: Windows 11 优化方案
 slug: windows-11-optimization-guide
 date: 2026-07-18
 categories: 实用技巧
+tags:
+  - 生产力
+  - 折腾记录
 ---
 
 Windows 11 自带了大量臃肿功能和恼人的 UI 变动。以下是一套完整的优化方案，涵盖精简系统、还原经典界面、激活、禁用更新等。

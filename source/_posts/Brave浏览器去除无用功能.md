@@ -3,6 +3,10 @@ title: Brave 浏览器去除无用功能
 slug: brave-browser-debloat
 date: 2026-07-18
 categories: 实用技巧
+tags:
+  - macOS
+  - 生产力
+  - 折腾记录
 ---
 
 由于 Chrome 浏览器对去广告插件有反制机制——检测到去广告扩展后会让 YouTube 变得卡顿——所以我决定转用 Brave。然而 Brave 也自带了不少臃肿功能，比如 AI、钱包、VPN 等等。下面分别介绍 macOS 和 Windows 上的一键精简方法。

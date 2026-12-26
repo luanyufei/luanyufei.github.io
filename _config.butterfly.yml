@@ -7,11 +7,13 @@ favicon: /img/noon-avatar.webp
 
 menu:
   首页: / || fas fa-home
-  项目: /projects/ || fas fa-code
   文章:
     全部文章: /archives/ || fas fa-layer-group
     分类: /categories/ || fas fa-folder-open
     标签: /tags/ || fas fa-tag
+  项目: /projects/ || fas fa-code
+  游戏: /games/ || fas fa-gamepad
+  音乐: /music/ || fas fa-music
   动态: /trend/ || fas fa-bolt
   链接: /link/ || fas fa-compass
   关于: /about/ || fas fa-user
@@ -25,10 +27,10 @@ avatar:
   img: /img/touxiang.webp
   effect: false
 
-index_img: "#f3f6f2"
-default_top_img: "#f3f6f2"
+index_img: "#faf9f5"
+default_top_img: "#faf9f5"
 footer_img: false
-index_top_img_height: 100vh
+index_top_img_height: auto
 
 subtitle:
   enable: false
@@ -97,12 +99,16 @@ search:
 inject:
   head:
     - >-
-      <script>(function(){try{var K='fs-theme',saved=null;try{var raw=localStorage.getItem(K);if(raw){var o=JSON.parse(raw);if(o&&o.v&&(Date.now()-(o.t||0))<365*864e5)saved=o.v}}catch(e){}var u=new URLSearchParams(location.search).get('theme');var mode=(u==='light'||u==='dark')?u:(saved==='light'||saved==='dark'?saved:(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));document.documentElement.setAttribute('data-theme',mode);document.documentElement.classList.add('js');var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute('content',mode==='dark'?'#0f1111':'#f3f6f2')}}catch(e){document.documentElement.setAttribute('data-theme','light')}})();</script>
-    - <link rel="stylesheet" href="/css/cyber-background.css?v=20261011_v1">
-    - <link rel="stylesheet" href="/css/footer-brand.css?v=20261011_v1">
+      <script>(function(){try{var K='fs-theme',saved=null;try{var raw=localStorage.getItem(K);if(raw){var o=JSON.parse(raw);if(o&&o.v&&(Date.now()-(o.t||0))<365*864e5)saved=o.v}}catch(e){}var u=new URLSearchParams(location.search).get('theme');var mode=(u==='light'||u==='dark')?u:(saved==='light'||saved==='dark'?saved:(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));document.documentElement.setAttribute('data-theme',mode);document.documentElement.classList.add('js');var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute('content',mode==='dark'?'#121211':'#faf9f5')}}catch(e){document.documentElement.setAttribute('data-theme','light')}})();</script>
+    - <link rel="stylesheet" href="/css/cyber-background.css?v=20261227_mc1">
+    - <link rel="stylesheet" href="/css/footer-brand.css?v=20261227_mc1">
+    - <link rel="stylesheet" href="/css/music-player.css?v=20261227_mc1">
+    - <link rel="stylesheet" href="/css/games-studio.css?v=20261227_mc1">
   bottom:
-    - <script src="/js/site-ui.js?v=20261011_v1" defer></script>
-    - <script src="/js/footer-brand.js?v=20261011_v1" defer></script>
+    - <script src="/js/site-ui.js?v=20261227_mc1" defer></script>
+    - <script src="/js/footer-brand.js?v=20261227_mc1" defer></script>
+    - <script src="/js/music-player.js?v=20261227_mc1" defer></script>
+    - <script src="/js/games-studio.js?v=20261227_mc1" defer></script>
 
 CDN:
   option:

@@ -3,6 +3,8 @@ title: 电子扫盲｜显示器
 slug: tech-basics-display-technologies
 date: 2025-02-12
 categories: FeeFee电子扫盲
+tags:
+  - 电子扫盲
 ---
 
 先讲讲LCD显示器的基本原理。首先是一层液晶材料用来显示图像，但由于液晶材料本身不发光，所以再在它的底部加上一层背光板（发光的板子），这就构成了LCD屏。

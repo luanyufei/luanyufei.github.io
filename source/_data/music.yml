@@ -1,0 +1,183 @@
+# Fee Space 自托管音乐库配置（曲库 tracks 与歌单 playlists 关系型分离）
+#
+# 设计说明（参考 Navidrome / Spotify / Apple Music 规范化模型）：
+# - tracks（主曲库）：每首歌全站只存一份音频/封面/歌词/元数据，通过唯一 id 索引。
+# - playlists（歌单）：仅保存歌单名称与有序的 track id 引用列表。
+#   不同歌单可以自由复用同一首歌（零音频文件冗余），修改某首歌的歌名/封面/歌词一处生效。
+#
+# 快速导入新文件夹：
+#   node tools/import-music.mjs "/路径/到/歌曲文件夹" "歌单名称"
+
+playlists:
+  - id: feefeenoon-2026
+    name: FEEFEENOON 的2026年度歌单
+    tracks:
+      - ding-shiguang-yikou
+      - ding-shiguang-ruguo-women
+      - ding-shiguang-xiaoshimei
+      - ding-shiguang-yueshi
+      - ding-shiguang-ai-zai-shenme-difang
+      - ding-shiguang-hudieshan
+      - lu-guangzhong-darenzhong
+      - lu-guangzhong-yuzai
+      - song-dongye-zaixiangxiang
+      - song-dongye-xiexieni
+      - tao-zhe-taoyan-hongloumeng
+      - wei-ruxuan-i-will-be-fine
+
+  - id: demo-lyrics
+    name: 动态歌词演示
+    tracks:
+      - paper-glow
+      - midnight-build
+      - pine-mist
+
+tracks:
+  - id: ding-shiguang-yikou
+    title: 一口
+    artist: 丁世光
+    album: 实况电影
+    cover: /music/tracks/album-shikuang-dianying.webp
+    audio: /music/tracks/ding-shiguang-yikou.mp3
+    lrc: /music/tracks/ding-shiguang-yikou.lrc
+    duration: "05:08"
+    accent: "#b45309"
+
+  - id: ding-shiguang-ruguo-women
+    title: 如果我们当时一起会怎么样
+    artist: 丁世光
+    album: 神经誌
+    cover: /music/tracks/album-shenjingzhi.webp
+    audio: /music/tracks/ding-shiguang-ruguo-women.mp3
+    lrc: /music/tracks/ding-shiguang-ruguo-women.lrc
+    duration: "04:08"
+    accent: "#9a3412"
+
+  - id: ding-shiguang-xiaoshimei
+    title: 小师妹
+    artist: 丁世光
+    album: 神经誌
+    cover: /music/tracks/album-shenjingzhi.webp
+    audio: /music/tracks/ding-shiguang-xiaoshimei.mp3
+    lrc: /music/tracks/ding-shiguang-xiaoshimei.lrc
+    duration: "04:11"
+    accent: "#c2410c"
+
+  - id: ding-shiguang-yueshi
+    title: 月食
+    artist: 丁世光
+    album: 实况电影
+    cover: /music/tracks/album-shikuang-dianying.webp
+    audio: /music/tracks/ding-shiguang-yueshi.mp3
+    lrc: /music/tracks/ding-shiguang-yueshi.lrc
+    duration: "04:34"
+    accent: "#4338ca"
+
+  - id: ding-shiguang-ai-zai-shenme-difang
+    title: 爱在什么地方都有
+    artist: 丁世光
+    album: 神经誌
+    cover: /music/tracks/album-shenjingzhi.webp
+    audio: /music/tracks/ding-shiguang-ai-zai-shenme-difang.mp3
+    lrc: /music/tracks/ding-shiguang-ai-zai-shenme-difang.lrc
+    duration: "04:07"
+    accent: "#b91c1c"
+
+  - id: ding-shiguang-hudieshan
+    title: 蝴蝶山
+    artist: 丁世光
+    album: 背面是我
+    cover: /music/tracks/album-beimian-shi-wo.webp
+    audio: /music/tracks/ding-shiguang-hudieshan.mp3
+    lrc: /music/tracks/ding-shiguang-hudieshan.lrc
+    duration: "03:59"
+    accent: "#0f766e"
+
+  - id: lu-guangzhong-darenzhong
+    title: 大人中
+    artist: 卢广仲
+    album: 大人中
+    cover: /music/tracks/album-darenzhong.webp
+    audio: /music/tracks/lu-guangzhong-darenzhong.mp3
+    lrc: /music/tracks/lu-guangzhong-darenzhong.lrc
+    duration: "04:42"
+    accent: "#d97706"
+
+  - id: lu-guangzhong-yuzai
+    title: 鱼仔
+    artist: 卢广仲
+    album: 鱼仔
+    cover: /music/tracks/album-yuzai.webp
+    audio: /music/tracks/lu-guangzhong-yuzai.mp3
+    lrc: /music/tracks/lu-guangzhong-yuzai.lrc
+    duration: "04:41"
+    accent: "#0284c7"
+
+  - id: song-dongye-zaixiangxiang
+    title: 再想想
+    artist: 宋冬野
+    album: 再想想
+    cover: /music/tracks/album-zaixiangxiang.webp
+    audio: /music/tracks/song-dongye-zaixiangxiang.mp3
+    lrc: /music/tracks/song-dongye-zaixiangxiang.lrc
+    duration: "05:01"
+    accent: "#475569"
+
+  - id: song-dongye-xiexieni
+    title: 谢谢你
+    artist: 宋冬野
+    album: 再想想
+    cover: /music/tracks/album-zaixiangxiang.webp
+    audio: /music/tracks/song-dongye-xiexieni.mp3
+    lrc: /music/tracks/song-dongye-xiexieni.lrc
+    duration: "04:52"
+    accent: "#57534e"
+
+  - id: tao-zhe-taoyan-hongloumeng
+    title: 讨厌红楼梦
+    artist: 陶喆
+    album: 黑色柳丁
+    cover: /music/tracks/album-heise-liuding.webp
+    audio: /music/tracks/tao-zhe-taoyan-hongloumeng.mp3
+    lrc: /music/tracks/tao-zhe-taoyan-hongloumeng.lrc
+    duration: "04:02"
+    accent: "#ea580c"
+
+  - id: wei-ruxuan-i-will-be-fine
+    title: I Will Be Fine
+    artist: 魏如萱
+    album: 末路狂花
+    cover: /music/tracks/album-molu-kuanghua.webp
+    audio: /music/tracks/wei-ruxuan-i-will-be-fine.mp3
+    lrc: /music/tracks/wei-ruxuan-i-will-be-fine.lrc
+    duration: "03:41"
+    accent: "#be185d"
+
+  - id: paper-glow
+    title: 纸面微光
+    artist: Fee Space Session
+    album: Warm Paper Tape
+    cover: /music/tracks/paper-glow.webp
+    audio: /music/tracks/paper-glow.m4a
+    lrc: /music/tracks/paper-glow.lrc
+    duration: "00:36"
+    accent: "#c9401a"
+
+  - id: midnight-build
+    title: 深夜编译
+    artist: Fee Space Session
+    album: Late Night Loops
+    cover: /music/tracks/midnight-build.webp
+    audio: /music/tracks/midnight-build.m4a
+    lrc: /music/tracks/midnight-build.lrc
+    duration: "00:34"
+    accent: "#2563eb"
+
+  - id: pine-mist
+    title: 晨雾松林 (Instrumental)
+    artist: Fee Space Session
+    album: Quiet Sketches
+    cover: /music/tracks/pine-mist.webp
+    audio: /music/tracks/pine-mist.m4a
+    duration: "00:32"
+    accent: "#0d9488"

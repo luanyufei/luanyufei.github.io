@@ -3,6 +3,8 @@ title: 电子扫盲｜操作系统
 slug: tech-basics-operating-systems
 date: 2025-02-20
 categories: FeeFee电子扫盲
+tags:
+  - 电子扫盲
 ---
 
 电脑、手机都有操作系统（Operating System，简称OS），常见的电脑操作系统有**Windows，Linux和macOS**，常见的手机操作系统有**安卓（Android）和iOS**。
