@@ -393,6 +393,54 @@
       </tags>
   </entry>
   <entry>
+    <title>电子扫盲｜写在前面</title>
+    <url>/2025/02/13/tech-basics-foreword/</url>
+    <content><![CDATA[<p>《FEEFEE电子扫盲》是为那些对电脑<strong>完全一窍不通</strong>的人群而撰写的，所以许多细节之处有所省略。</p>
+<h2 id="为什么想到写这样一个系列"><a href="#为什么想到写这样一个系列" class="headerlink" title="为什么想到写这样一个系列"></a>为什么想到写这样一个系列</h2><p>当我在机房看到20岁的同班同学打开了Chrome浏览器，直接在Google上搜索却没有反应，还举手说电脑坏了时，我沉默了。。。</p>
+<p>当我听到有人Windows系统卡死，抱怨道“安卓系统真垃圾”时，我沉默了。。。</p>
+<p>当有人给我发来一个.exe文件，问我这个文件怎么在他的mac上打不开时，我沉默了。。。</p>
+<p>当长辈问我明明有一个电脑（指显示器）为什么还买个笔记本时，我沉默了。。。</p>
+<p>随着手机的逐渐普及，越来越多人已经逐渐抛弃了电脑，甚至有人妄言：电脑已经没用了，手机能解决一切。如此的后果就是越来越多的年轻人正逐渐成为「赛博文盲」。</p>
+<p><a href="https://zhuanlan.zhihu.com/p/706499217">https://zhuanlan.zhihu.com/p/706499217</a></p>
+]]></content>
+      <categories>
+        <category>FeeFee电子扫盲</category>
+      </categories>
+      <tags>
+        <tag>电子扫盲</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>电子扫盲｜操作系统</title>
+    <url>/2025/02/20/tech-basics-operating-systems/</url>
+    <content><![CDATA[<p>电脑、手机都有操作系统（Operating System，简称OS），常见的电脑操作系统有<strong>Windows，Linux和macOS</strong>，常见的手机操作系统有<strong>安卓（Android）和iOS</strong>。<br>不同的操作系统之间是不能互通的！比如，当你发现老师发来的软件是.exe格式，而你正在使用macOS，那你就该知道这个软件我装不了，因为.exe是windows上才有的格式。</p>
+<p>先来说说电脑系统：<br>1、Windows是最常见的电脑操作系统，它是微软公司（Microsoft）开发的，<strong>跟安卓系统半毛钱关系没有！！</strong> 总有人会有类似这样的发言：“你的电脑是安卓还是苹果？”这是严重的笑话。<br>2、macOS是苹果的电脑系统，不要叫它iOS！！iOS指的是苹果的<strong>手机</strong>系统。<br>3、Linux是著名的开源系统（开源的意思是源代码公开），一般只有程序员会使用。<br>4、其他系统，如ChromeOS、Unix等，不需要了解。</p>
+]]></content>
+      <categories>
+        <category>FeeFee电子扫盲</category>
+      </categories>
+      <tags>
+        <tag>电子扫盲</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>电子扫盲｜显示器</title>
+    <url>/2025/02/12/tech-basics-display-technologies/</url>
+    <content><![CDATA[<p>先讲讲LCD显示器的基本原理。首先是一层液晶材料用来显示图像，但由于液晶材料本身不发光，所以再在它的底部加上一层背光板（发光的板子），这就构成了LCD屏。</p>
+<p>LCD的优点是延迟很低，价格也很便宜，很适合打fps游戏（first player shooting，第一人称射击游戏），因此大部分游戏笔记本都采用LCD屏。但是LCD屏有个缺点，就是对比度（明暗差异，对比度越高，色彩表现越好，画面越真实）很低。什么意思呢？比如你在LCD屏上打开一张纯黑的图片，然后你再把房间里的灯关掉，你就会发现屏幕居然在发光！这是因为LCD屏在打开的时候，下面的背光板是一直亮着的，所以即便黑色依然会发光。由此我们也可以推断出LCD屏会很耗电。<em>就我个人而言，我见过的对比度控制的比较好的LCD屏是iPad Pro 2020。</em> 而且LCD屏还有个缺点就是屏幕边缘会漏光。（如下图）</p>
+<p><figure class="article-image-figure"><img src="/image/2.webp" alt="一张图片" title="LCD漏光现象" loading="lazy" decoding="async"><figcaption class="image-caption">LCD漏光现象</figcaption></figure></p>
+<p>这时候有人就诞生了一个想法，如果说我把LCD的背光板切成很多小份，这些背光板上方如果显示的是黑色，我就把这个背光板关掉；如果显示的不是黑色，那就把背光板打开。这样不就实现了高对比度吗？这种<strong>分区背光</strong>的LCD屏就叫做<strong>miniLED</strong>，miniLED本质上讲依旧属于LCD屏，但显示效果要远远好于LCD。而且，miniLED的显示效果跟分区数（即背光板被切成的份数）是正相关的，分区数量越多，那明暗的差异自然越大，显示效果自然越好。</p>
+<p>但miniLED也有缺点。首先是光晕现象。比如一张纯黑的图片，正中间有一个杯子（如下图），那么杯子的周围就会形成一圈光晕。当然，如果分区数量够多，那光晕现象自然也会减小。</p>
+<p><figure class="article-image-figure"><img src="/image/1.webp" alt="一张图片" title="miniLED光晕现象" loading="lazy" decoding="async"><figcaption class="image-caption">miniLED光晕现象</figcaption></figure></p>
+]]></content>
+      <categories>
+        <category>FeeFee电子扫盲</category>
+      </categories>
+      <tags>
+        <tag>电子扫盲</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>Windows 11 优化方案</title>
     <url>/2026/07/18/windows-11-optimization-guide/</url>
     <content><![CDATA[<p>Windows 11 自带了大量臃肿功能和恼人的 UI 变动。以下是一套完整的优化方案，涵盖精简系统、还原经典界面、激活、禁用更新等。</p>
@@ -445,71 +493,6 @@
       <tags>
         <tag>生产力</tag>
         <tag>折腾记录</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>电子扫盲｜写在前面</title>
-    <url>/2025/02/13/tech-basics-foreword/</url>
-    <content><![CDATA[<p>《FEEFEE电子扫盲》是为那些对电脑<strong>完全一窍不通</strong>的人群而撰写的，所以许多细节之处有所省略。</p>
-<h2 id="为什么想到写这样一个系列"><a href="#为什么想到写这样一个系列" class="headerlink" title="为什么想到写这样一个系列"></a>为什么想到写这样一个系列</h2><p>当我在机房看到20岁的同班同学打开了Chrome浏览器，直接在Google上搜索却没有反应，还举手说电脑坏了时，我沉默了。。。</p>
-<p>当我听到有人Windows系统卡死，抱怨道“安卓系统真垃圾”时，我沉默了。。。</p>
-<p>当有人给我发来一个.exe文件，问我这个文件怎么在他的mac上打不开时，我沉默了。。。</p>
-<p>当长辈问我明明有一个电脑（指显示器）为什么还买个笔记本时，我沉默了。。。</p>
-<p>随着手机的逐渐普及，越来越多人已经逐渐抛弃了电脑，甚至有人妄言：电脑已经没用了，手机能解决一切。如此的后果就是越来越多的年轻人正逐渐成为「赛博文盲」。</p>
-<p><a href="https://zhuanlan.zhihu.com/p/706499217">https://zhuanlan.zhihu.com/p/706499217</a></p>
-]]></content>
-      <categories>
-        <category>FeeFee电子扫盲</category>
-      </categories>
-      <tags>
-        <tag>电子扫盲</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>电子扫盲｜操作系统</title>
-    <url>/2025/02/20/tech-basics-operating-systems/</url>
-    <content><![CDATA[<p>电脑、手机都有操作系统（Operating System，简称OS），常见的电脑操作系统有<strong>Windows，Linux和macOS</strong>，常见的手机操作系统有<strong>安卓（Android）和iOS</strong>。<br>不同的操作系统之间是不能互通的！比如，当你发现老师发来的软件是.exe格式，而你正在使用macOS，那你就该知道这个软件我装不了，因为.exe是windows上才有的格式。</p>
-<p>先来说说电脑系统：<br>1、Windows是最常见的电脑操作系统，它是微软公司（Microsoft）开发的，<strong>跟安卓系统半毛钱关系没有！！</strong> 总有人会有类似这样的发言：“你的电脑是安卓还是苹果？”这是严重的笑话。<br>2、macOS是苹果的电脑系统，不要叫它iOS！！iOS指的是苹果的<strong>手机</strong>系统。<br>3、Linux是著名的开源系统（开源的意思是源代码公开），一般只有程序员会使用。<br>4、其他系统，如ChromeOS、Unix等，不需要了解。</p>
-]]></content>
-      <categories>
-        <category>FeeFee电子扫盲</category>
-      </categories>
-      <tags>
-        <tag>电子扫盲</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>电子扫盲｜显示器</title>
-    <url>/2025/02/12/tech-basics-display-technologies/</url>
-    <content><![CDATA[<p>先讲讲LCD显示器的基本原理。首先是一层液晶材料用来显示图像，但由于液晶材料本身不发光，所以再在它的底部加上一层背光板（发光的板子），这就构成了LCD屏。</p>
-<p>LCD的优点是延迟很低，价格也很便宜，很适合打fps游戏（first player shooting，第一人称射击游戏），因此大部分游戏笔记本都采用LCD屏。但是LCD屏有个缺点，就是对比度（明暗差异，对比度越高，色彩表现越好，画面越真实）很低。什么意思呢？比如你在LCD屏上打开一张纯黑的图片，然后你再把房间里的灯关掉，你就会发现屏幕居然在发光！这是因为LCD屏在打开的时候，下面的背光板是一直亮着的，所以即便黑色依然会发光。由此我们也可以推断出LCD屏会很耗电。<em>就我个人而言，我见过的对比度控制的比较好的LCD屏是iPad Pro 2020。</em> 而且LCD屏还有个缺点就是屏幕边缘会漏光。（如下图）</p>
-<p><figure class="article-image-figure"><img src="/image/2.webp" alt="一张图片" title="LCD漏光现象" loading="lazy" decoding="async"><figcaption class="image-caption">LCD漏光现象</figcaption></figure></p>
-<p>这时候有人就诞生了一个想法，如果说我把LCD的背光板切成很多小份，这些背光板上方如果显示的是黑色，我就把这个背光板关掉；如果显示的不是黑色，那就把背光板打开。这样不就实现了高对比度吗？这种<strong>分区背光</strong>的LCD屏就叫做<strong>miniLED</strong>，miniLED本质上讲依旧属于LCD屏，但显示效果要远远好于LCD。而且，miniLED的显示效果跟分区数（即背光板被切成的份数）是正相关的，分区数量越多，那明暗的差异自然越大，显示效果自然越好。</p>
-<p>但miniLED也有缺点。首先是光晕现象。比如一张纯黑的图片，正中间有一个杯子（如下图），那么杯子的周围就会形成一圈光晕。当然，如果分区数量够多，那光晕现象自然也会减小。</p>
-<p><figure class="article-image-figure"><img src="/image/1.webp" alt="一张图片" title="miniLED光晕现象" loading="lazy" decoding="async"><figcaption class="image-caption">miniLED光晕现象</figcaption></figure></p>
-]]></content>
-      <categories>
-        <category>FeeFee电子扫盲</category>
-      </categories>
-      <tags>
-        <tag>电子扫盲</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>电子扫盲｜超分与补帧</title>
-    <url>/2025/03/13/tech-basics-upscaling-frame-generation/</url>
-    <content><![CDATA[<p>我们在分辨率这篇文章里提到过，如果我们玩游戏时想获得清晰的画面，就要拉高分辨率，而拉高分辨率的后果就是帧数降低。那有没有什么办法，能让我们在<strong>不手动拉高分辨率</strong>的情况下，画面也能变清晰呢？</p>
-<p>答案是有的。这就是<strong>超分辨率技术（super resolution）</strong>，俗称超分。超分就是利用一定的算法或者是AI技术，来将原本低分辨率的画面变成高分辨率的画面。比如你用DLSS将1K的画面超分到4K，此时你看到的是4K的画面，但是电脑实际上只渲染的是1K，所以压力大大减小，帧数因此也就提高了。</p>
-<p>另外一种技术是补帧，也叫<strong>帧生成（frame generation）</strong>，或者叫插帧也行。从名字来看就很好理解，就是用算法或者ai来添加额外的帧，从而使画面变得流畅。但是由于插帧一般的原理是<strong>根据两个帧补出它们中间的帧</strong>，所以需要等待下一帧出现才能补出上一帧，从而造成了延迟。原始帧越低，那么补帧延迟越高，效果越差。比如你将30帧补成120帧就没有将60帧补成120帧的效果好。</p>
-<p>在游戏画面越来越爆炸的今天，显卡的性能已经逐渐跟不上游戏的发展，因此超分与补帧几乎成为了刚需。各家都有各自的超分与补帧技术。下面简单的介绍一下。</p>
-<p><strong>DLSS（Deep Learning Super Sampling，深度学习超级采样）</strong>，俗称“大力水手”，是n卡（英伟达的显卡）才有的功能，包含了超分和插帧（插帧只有DLSS3才有，而DLSS3只有40系n卡才能开）。目前最新版本是DLSS4。</p>
-<p><strong>FSR（FidelityFX Super Resolution）</strong></p>
-]]></content>
-      <categories>
-        <category>FeeFee电子扫盲</category>
-      </categories>
-      <tags>
-        <tag>电子扫盲</tag>
       </tags>
   </entry>
   <entry>
@@ -654,7 +637,23 @@
         <tag>折腾记录</tag>
       </tags>
   </entry>
-  
+  <entry>
+    <title>电子扫盲｜超分与补帧</title>
+    <url>/2025/03/13/tech-basics-upscaling-frame-generation/</url>
+    <content><![CDATA[<p>我们在分辨率这篇文章里提到过，如果我们玩游戏时想获得清晰的画面，就要拉高分辨率，而拉高分辨率的后果就是帧数降低。那有没有什么办法，能让我们在<strong>不手动拉高分辨率</strong>的情况下，画面也能变清晰呢？</p>
+<p>答案是有的。这就是<strong>超分辨率技术（super resolution）</strong>，俗称超分。超分就是利用一定的算法或者是AI技术，来将原本低分辨率的画面变成高分辨率的画面。比如你用DLSS将1K的画面超分到4K，此时你看到的是4K的画面，但是电脑实际上只渲染的是1K，所以压力大大减小，帧数因此也就提高了。</p>
+<p>另外一种技术是补帧，也叫<strong>帧生成（frame generation）</strong>，或者叫插帧也行。从名字来看就很好理解，就是用算法或者ai来添加额外的帧，从而使画面变得流畅。但是由于插帧一般的原理是<strong>根据两个帧补出它们中间的帧</strong>，所以需要等待下一帧出现才能补出上一帧，从而造成了延迟。原始帧越低，那么补帧延迟越高，效果越差。比如你将30帧补成120帧就没有将60帧补成120帧的效果好。</p>
+<p>在游戏画面越来越爆炸的今天，显卡的性能已经逐渐跟不上游戏的发展，因此超分与补帧几乎成为了刚需。各家都有各自的超分与补帧技术。下面简单的介绍一下。</p>
+<p><strong>DLSS（Deep Learning Super Sampling，深度学习超级采样）</strong>，俗称“大力水手”，是n卡（英伟达的显卡）才有的功能，包含了超分和插帧（插帧只有DLSS3才有，而DLSS3只有40系n卡才能开）。目前最新版本是DLSS4。</p>
+<p><strong>FSR（FidelityFX Super Resolution）</strong></p>
+]]></content>
+      <categories>
+        <category>FeeFee电子扫盲</category>
+      </categories>
+      <tags>
+        <tag>电子扫盲</tag>
+      </tags>
+  </entry>
   
   <entry>
     <title>个人履历</title>
@@ -715,18 +714,17 @@
 
 ]]></content>
   </entry>
-  
-  <entry>
-    <title>分类</title>
-    <url>/categories/index.html</url>
-    <content><![CDATA[]]></content>
-  </entry>
   <entry>
     <title>archives</title>
     <url>/archives/index.html</url>
     <content><![CDATA[]]></content>
   </entry>
   
+  <entry>
+    <title>分类</title>
+    <url>/categories/index.html</url>
+    <content><![CDATA[]]></content>
+  </entry>
   
   <entry>
     <title>小游戏</title>
@@ -845,60 +843,7 @@
   </entry>
   
   
-  <entry>
-    <title>狒狒导航</title>
-    <url>/link/index.html</url>
-    <content><![CDATA[]]></content>
-  </entry>
   
-  <entry>
-    <title>项目</title>
-    <url>/projects/index.html</url>
-    <content><![CDATA[
-<div class="projects-container">
-<div class="projects-grid">
-<article class="project-showcase-card">
-<div class="project-card-header">
-<div class="project-type-badge"><i class="fas fa-layer-group"></i> 占位</div>
-</div>
-<div class="project-card-body">
-<h2 class="project-title">占位占位占位</h2>
-<p class="project-desc">占位占位占位</p>
-</div>
-</article>
-</div>
-</div>
-
-]]></content>
-  </entry>
-  <entry>
-    <title>FeeFee动态</title>
-    <url>/trend/index.html</url>
-    <content><![CDATA[]]></content>
-  </entry>
-  
-  <entry>
-    <title>Fee MC World 实时地图</title>
-    <url>/mc-map/index.html</url>
-    <content><![CDATA[
-<section class="mc-map-shell" aria-label="Fee MC World 实时地图区域">
-  <div class="mc-map-stage" id="mc-map-embed-slot">
-    <div class="mc-map-placeholder">
-      <img class="mc-map-placeholder-logo no-lazy no-lightbox" src="/image/feemcworld-logo.webp" alt="Fee MC World" width="220" height="110">
-      <p class="mc-map-placeholder-title">互动地图预留区域</p>
-      <p class="mc-map-placeholder-desc">此处预留用于接入 Fee MC World 服务器实时互动地图（如 BlueMap / Dynmap iframe 或自定义渲染画布）。</p>
-    </div>
-  </div>
-</section>
-
-]]></content>
-  </entry>
-  
-  <entry>
-    <title>标签</title>
-    <url>/tags/index.html</url>
-    <content><![CDATA[]]></content>
-  </entry>
   <entry>
     <title>音乐</title>
     <url>/music/index.html</url>
@@ -1202,4 +1147,59 @@
 <script type="application/json" id="fs-music-data">{"playlists":[{"id":"feefeenoon-2026","name":"FEEFEENOON 的2026年度歌单","cover":"/music/tracks/album-shikuang-dianying.webp","trackIds":["ding-shiguang-yikou","ding-shiguang-ruguo-women","ding-shiguang-xiaoshimei","ding-shiguang-yueshi","ding-shiguang-ai-zai-shenme-difang","ding-shiguang-hudieshan","lu-guangzhong-darenzhong","lu-guangzhong-yuzai","song-dongye-zaixiangxiang","song-dongye-xiexieni","tao-zhe-taoyan-hongloumeng","wei-ruxuan-i-will-be-fine"]},{"id":"demo-lyrics","name":"动态歌词演示","cover":"/music/tracks/paper-glow.webp","trackIds":["paper-glow","midnight-build","pine-mist"]}],"tracks":[{"id":"ding-shiguang-yikou","title":"一口","artist":"丁世光","album":"实况电影","cover":"/music/tracks/album-shikuang-dianying.webp","audio":"/music/tracks/ding-shiguang-yikou.mp3","lrc":"/music/tracks/ding-shiguang-yikou.lrc","duration":"05:08","accent":"#b45309"},{"id":"ding-shiguang-ruguo-women","title":"如果我们当时一起会怎么样","artist":"丁世光","album":"神经誌","cover":"/music/tracks/album-shenjingzhi.webp","audio":"/music/tracks/ding-shiguang-ruguo-women.mp3","lrc":"/music/tracks/ding-shiguang-ruguo-women.lrc","duration":"04:08","accent":"#9a3412"},{"id":"ding-shiguang-xiaoshimei","title":"小师妹","artist":"丁世光","album":"神经誌","cover":"/music/tracks/album-shenjingzhi.webp","audio":"/music/tracks/ding-shiguang-xiaoshimei.mp3","lrc":"/music/tracks/ding-shiguang-xiaoshimei.lrc","duration":"04:11","accent":"#c2410c"},{"id":"ding-shiguang-yueshi","title":"月食","artist":"丁世光","album":"实况电影","cover":"/music/tracks/album-shikuang-dianying.webp","audio":"/music/tracks/ding-shiguang-yueshi.mp3","lrc":"/music/tracks/ding-shiguang-yueshi.lrc","duration":"04:34","accent":"#4338ca"},{"id":"ding-shiguang-ai-zai-shenme-difang","title":"爱在什么地方都有","artist":"丁世光","album":"神经誌","cover":"/music/tracks/album-shenjingzhi.webp","audio":"/music/tracks/ding-shiguang-ai-zai-shenme-difang.mp3","lrc":"/music/tracks/ding-shiguang-ai-zai-shenme-difang.lrc","duration":"04:07","accent":"#b91c1c"},{"id":"ding-shiguang-hudieshan","title":"蝴蝶山","artist":"丁世光","album":"背面是我","cover":"/music/tracks/album-beimian-shi-wo.webp","audio":"/music/tracks/ding-shiguang-hudieshan.mp3","lrc":"/music/tracks/ding-shiguang-hudieshan.lrc","duration":"03:59","accent":"#0f766e"},{"id":"lu-guangzhong-darenzhong","title":"大人中","artist":"卢广仲","album":"大人中","cover":"/music/tracks/album-darenzhong.webp","audio":"/music/tracks/lu-guangzhong-darenzhong.mp3","lrc":"/music/tracks/lu-guangzhong-darenzhong.lrc","duration":"04:42","accent":"#d97706"},{"id":"lu-guangzhong-yuzai","title":"鱼仔","artist":"卢广仲","album":"鱼仔","cover":"/music/tracks/album-yuzai.webp","audio":"/music/tracks/lu-guangzhong-yuzai.mp3","lrc":"/music/tracks/lu-guangzhong-yuzai.lrc","duration":"04:41","accent":"#0284c7"},{"id":"song-dongye-zaixiangxiang","title":"再想想","artist":"宋冬野","album":"再想想","cover":"/music/tracks/album-zaixiangxiang.webp","audio":"/music/tracks/song-dongye-zaixiangxiang.mp3","lrc":"/music/tracks/song-dongye-zaixiangxiang.lrc","duration":"05:01","accent":"#475569"},{"id":"song-dongye-xiexieni","title":"谢谢你","artist":"宋冬野","album":"再想想","cover":"/music/tracks/album-zaixiangxiang.webp","audio":"/music/tracks/song-dongye-xiexieni.mp3","lrc":"/music/tracks/song-dongye-xiexieni.lrc","duration":"04:52","accent":"#57534e"},{"id":"tao-zhe-taoyan-hongloumeng","title":"讨厌红楼梦","artist":"陶喆","album":"黑色柳丁","cover":"/music/tracks/album-heise-liuding.webp","audio":"/music/tracks/tao-zhe-taoyan-hongloumeng.mp3","lrc":"/music/tracks/tao-zhe-taoyan-hongloumeng.lrc","duration":"04:02","accent":"#ea580c"},{"id":"wei-ruxuan-i-will-be-fine","title":"I Will Be Fine","artist":"魏如萱","album":"末路狂花","cover":"/music/tracks/album-molu-kuanghua.webp","audio":"/music/tracks/wei-ruxuan-i-will-be-fine.mp3","lrc":"/music/tracks/wei-ruxuan-i-will-be-fine.lrc","duration":"03:41","accent":"#be185d"},{"id":"paper-glow","title":"纸面微光","artist":"Fee Space Session","album":"Warm Paper Tape","cover":"/music/tracks/paper-glow.webp","audio":"/music/tracks/paper-glow.m4a","lrc":"/music/tracks/paper-glow.lrc","duration":"00:36","accent":"#c9401a"},{"id":"midnight-build","title":"深夜编译","artist":"Fee Space Session","album":"Late Night Loops","cover":"/music/tracks/midnight-build.webp","audio":"/music/tracks/midnight-build.m4a","lrc":"/music/tracks/midnight-build.lrc","duration":"00:34","accent":"#2563eb"},{"id":"pine-mist","title":"晨雾松林 (Instrumental)","artist":"Fee Space Session","album":"Quiet Sketches","cover":"/music/tracks/pine-mist.webp","audio":"/music/tracks/pine-mist.m4a","lrc":"","duration":"00:32","accent":"#0d9488"}]}</script>
 ]]></content>
   </entry>
+  <entry>
+    <title>狒狒导航</title>
+    <url>/link/index.html</url>
+    <content><![CDATA[]]></content>
+  </entry>
+  <entry>
+    <title>Fee MC World 实时地图</title>
+    <url>/mc-map/index.html</url>
+    <content><![CDATA[
+<section class="mc-map-shell" aria-label="Fee MC World 实时地图区域">
+  <div class="mc-map-stage" id="mc-map-embed-slot">
+    <div class="mc-map-placeholder">
+      <img class="mc-map-placeholder-logo no-lazy no-lightbox" src="/image/feemcworld-logo.webp" alt="Fee MC World" width="220" height="110">
+      <p class="mc-map-placeholder-title">互动地图预留区域</p>
+      <p class="mc-map-placeholder-desc">此处预留用于接入 Fee MC World 服务器实时互动地图（如 BlueMap / Dynmap iframe 或自定义渲染画布）。</p>
+    </div>
+  </div>
+</section>
+
+]]></content>
+  </entry>
+  
+  <entry>
+    <title>标签</title>
+    <url>/tags/index.html</url>
+    <content><![CDATA[]]></content>
+  </entry>
+  <entry>
+    <title>FeeFee动态</title>
+    <url>/trend/index.html</url>
+    <content><![CDATA[]]></content>
+  </entry>
+  <entry>
+    <title>项目</title>
+    <url>/projects/index.html</url>
+    <content><![CDATA[
+<div class="projects-container">
+<div class="projects-grid">
+<article class="project-showcase-card">
+<div class="project-card-header">
+<div class="project-type-badge"><i class="fas fa-layer-group"></i> 占位</div>
+</div>
+<div class="project-card-body">
+<h2 class="project-title">占位占位占位</h2>
+<p class="project-desc">占位占位占位</p>
+</div>
+</article>
+</div>
+</div>
+
+]]></content>
+  </entry>
+  
+  
+  
 </search>
