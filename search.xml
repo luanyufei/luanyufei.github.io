@@ -20,6 +20,11 @@
       <categories>
         <category>实用技巧</category>
       </categories>
+      <tags>
+        <tag>macOS</tag>
+        <tag>生产力</tag>
+        <tag>折腾记录</tag>
+      </tags>
   </entry>
   <entry>
     <title>Shadowrocket &amp; Clash 进阶优化指南</title>
@@ -89,6 +94,7 @@
         <category>实用技巧</category>
       </categories>
       <tags>
+        <tag>macOS</tag>
         <tag>Shadowrocket</tag>
         <tag>Clash</tag>
         <tag>Mihomo</tag>
@@ -96,59 +102,7 @@
         <tag>AI</tag>
         <tag>Android</tag>
         <tag>iOS</tag>
-        <tag>macOS</tag>
       </tags>
-  </entry>
-  <entry>
-    <title>Windows 11 优化方案</title>
-    <url>/2026/07/18/windows-11-optimization-guide/</url>
-    <content><![CDATA[<p>Windows 11 自带了大量臃肿功能和恼人的 UI 变动。以下是一套完整的优化方案，涵盖精简系统、还原经典界面、激活、禁用更新等。</p>
-<h2 id="精简系统镜像"><a href="#精简系统镜像" class="headerlink" title="精简系统镜像"></a>精简系统镜像</h2><p>与其装完再删，不如一开始就用精简版镜像。GitHub 上有两个知名项目：</p>
-<ul>
-<li><strong>Tiny11</strong> — 删除了大部分无用系统组件，保留核心功能，适合大多数人</li>
-<li><strong>nano11</strong> — 比 Tiny11 更激进的精简方案，适合追求极致精简的用户</li>
-</ul>
-<p>在 GitHub 搜索 <code>Tiny11</code> 或 <code>nano11</code> 即可找到。配合 <strong>Rufus</strong>（开源刷机工具）制作启动 U 盘进行安装。</p>
-<h2 id="还原经典开始菜单和任务栏"><a href="#还原经典开始菜单和任务栏" class="headerlink" title="还原经典开始菜单和任务栏"></a>还原经典开始菜单和任务栏</h2><p>Win11 的开始菜单和任务栏改动很大，如果你更习惯 Win10 的风格，可以使用 <strong>StartAllBack</strong> 一键还原。</p>
-<p>下载地址：<a href="https://www.ghxi.com/startallback.html">https://www.ghxi.com/startallback.html</a></p>
-<h2 id="还原经典右键菜单"><a href="#还原经典右键菜单" class="headerlink" title="还原经典右键菜单"></a>还原经典右键菜单</h2><p>Win11 的右键菜单默认只显示几个选项，完整菜单被折叠了。用以下方法可以恢复 Win10 样式的完整右键菜单。</p>
-<p>以<strong>管理员身份</strong>打开 CMD 或 PowerShell，输入：</p>
-<figure class="highlight powershell"><table><tr><td class="code"><pre><span class="line">reg add <span class="string">&quot;HKCU\Software\Classes\CLSID\&#123;86ca1aa0-34aa-4e8b-a509-50c905bae2a2&#125;\InprocServer32&quot;</span> /f /ve</span><br></pre></td></tr></table></figure>
-
-<p>然后重启资源管理器即可生效。</p>
-<p>如果想恢复回 Win11 默认右键菜单：</p>
-<figure class="highlight powershell"><table><tr><td class="code"><pre><span class="line">reg delete <span class="string">&quot;HKCU\Software\Classes\CLSID\&#123;86ca1aa0-34aa-4e8b-a509-50c905bae2a2&#125;&quot;</span> /f</span><br></pre></td></tr></table></figure>
-
-<h2 id="关闭动画和半透明效果"><a href="#关闭动画和半透明效果" class="headerlink" title="关闭动画和半透明效果"></a>关闭动画和半透明效果</h2><p>打开 <strong>设置 → 辅助功能 → 视觉效果</strong>，关闭以下两项：</p>
-<ul>
-<li><strong>动画效果</strong> — 关闭</li>
-<li><strong>透明效果</strong> — 关闭</li>
-</ul>
-<p>关闭后系统响应会更跟手，尤其对低配机器提升明显。</p>
-<h2 id="激活-Windows-和-Office"><a href="#激活-Windows-和-Office" class="headerlink" title="激活 Windows 和 Office"></a>激活 Windows 和 Office</h2><p>以<strong>管理员身份</strong>打开 CMD 或 PowerShell，输入：</p>
-<figure class="highlight powershell"><table><tr><td class="code"><pre><span class="line"><span class="built_in">irm</span> https://get.activated.win | <span class="built_in">iex</span></span><br></pre></td></tr></table></figure>
-
-<p>在弹出的菜单中选择：</p>
-<ul>
-<li><code>[1] HWID</code> — 永久激活 Windows（硬件数字许可证）</li>
-<li><code>[2] Ohook</code> — 永久激活 Office</li>
-</ul>
-<h2 id="永久禁止-Windows-更新"><a href="#永久禁止-Windows-更新" class="headerlink" title="永久禁止 Windows 更新"></a>永久禁止 Windows 更新</h2><p>使用 <strong>Windows Update Blocker</strong> 工具，一键永久禁止自动更新：</p>
-<p>下载地址：<a href="https://www.sordum.org/downloads/?st-windows-update-blocker">https://www.sordum.org/downloads/?st-windows-update-blocker</a></p>
-<h2 id="删除-禁用-Win11-无用功能"><a href="#删除-禁用-Win11-无用功能" class="headerlink" title="删除 &#x2F; 禁用 Win11 无用功能"></a>删除 &#x2F; 禁用 Win11 无用功能</h2><p><strong>Chris Titus Tech</strong> 的 Windows 工具箱，提供图形界面，一键删除或禁用各种臃肿功能。</p>
-<p>以<strong>管理员身份</strong>打开 CMD 或 PowerShell，输入：</p>
-<figure class="highlight powershell"><table><tr><td class="code"><pre><span class="line"><span class="built_in">irm</span> https://christitus.com/win | <span class="built_in">iex</span></span><br></pre></td></tr></table></figure>
-
-<p>GitHub 项目地址：<a href="https://github.com/ChrisTitusTech/winutil">https://github.com/ChrisTitusTech/winutil</a></p>
-<h2 id="系统汉化"><a href="#系统汉化" class="headerlink" title="系统汉化"></a>系统汉化</h2><p>如果安装的是英文版 Windows，参考以下教程进行汉化：</p>
-<p><a href="https://www.cnblogs.com/ACDIV/p/19156603">https://www.cnblogs.com/ACDIV/p/19156603</a></p>
-<h2 id="推荐软件"><a href="#推荐软件" class="headerlink" title="推荐软件"></a>推荐软件</h2><ul>
-<li><strong>Flow Launcher</strong> — 开源的快速启动器，类似 macOS 的 Spotlight，按快捷键即可搜索应用、文件、网页等</li>
-</ul>
-]]></content>
-      <categories>
-        <category>实用技巧</category>
-      </categories>
   </entry>
   <entry>
     <title>Ubuntu 26.04 (Apple Silicon / Parallels) 配置与优化记录</title>
@@ -430,12 +384,98 @@
         <category>实用技巧</category>
       </categories>
       <tags>
+        <tag>生产力</tag>
+        <tag>折腾记录</tag>
         <tag>Linux</tag>
         <tag>Ubuntu</tag>
         <tag>Parallels</tag>
-        <tag>折腾记录</tag>
-        <tag>生产力</tag>
         <tag>桌面美化</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Windows 11 优化方案</title>
+    <url>/2026/07/18/windows-11-optimization-guide/</url>
+    <content><![CDATA[<p>Windows 11 自带了大量臃肿功能和恼人的 UI 变动。以下是一套完整的优化方案，涵盖精简系统、还原经典界面、激活、禁用更新等。</p>
+<h2 id="精简系统镜像"><a href="#精简系统镜像" class="headerlink" title="精简系统镜像"></a>精简系统镜像</h2><p>与其装完再删，不如一开始就用精简版镜像。GitHub 上有两个知名项目：</p>
+<ul>
+<li><strong>Tiny11</strong> — 删除了大部分无用系统组件，保留核心功能，适合大多数人</li>
+<li><strong>nano11</strong> — 比 Tiny11 更激进的精简方案，适合追求极致精简的用户</li>
+</ul>
+<p>在 GitHub 搜索 <code>Tiny11</code> 或 <code>nano11</code> 即可找到。配合 <strong>Rufus</strong>（开源刷机工具）制作启动 U 盘进行安装。</p>
+<h2 id="还原经典开始菜单和任务栏"><a href="#还原经典开始菜单和任务栏" class="headerlink" title="还原经典开始菜单和任务栏"></a>还原经典开始菜单和任务栏</h2><p>Win11 的开始菜单和任务栏改动很大，如果你更习惯 Win10 的风格，可以使用 <strong>StartAllBack</strong> 一键还原。</p>
+<p>下载地址：<a href="https://www.ghxi.com/startallback.html">https://www.ghxi.com/startallback.html</a></p>
+<h2 id="还原经典右键菜单"><a href="#还原经典右键菜单" class="headerlink" title="还原经典右键菜单"></a>还原经典右键菜单</h2><p>Win11 的右键菜单默认只显示几个选项，完整菜单被折叠了。用以下方法可以恢复 Win10 样式的完整右键菜单。</p>
+<p>以<strong>管理员身份</strong>打开 CMD 或 PowerShell，输入：</p>
+<figure class="highlight powershell"><table><tr><td class="code"><pre><span class="line">reg add <span class="string">&quot;HKCU\Software\Classes\CLSID\&#123;86ca1aa0-34aa-4e8b-a509-50c905bae2a2&#125;\InprocServer32&quot;</span> /f /ve</span><br></pre></td></tr></table></figure>
+
+<p>然后重启资源管理器即可生效。</p>
+<p>如果想恢复回 Win11 默认右键菜单：</p>
+<figure class="highlight powershell"><table><tr><td class="code"><pre><span class="line">reg delete <span class="string">&quot;HKCU\Software\Classes\CLSID\&#123;86ca1aa0-34aa-4e8b-a509-50c905bae2a2&#125;&quot;</span> /f</span><br></pre></td></tr></table></figure>
+
+<h2 id="关闭动画和半透明效果"><a href="#关闭动画和半透明效果" class="headerlink" title="关闭动画和半透明效果"></a>关闭动画和半透明效果</h2><p>打开 <strong>设置 → 辅助功能 → 视觉效果</strong>，关闭以下两项：</p>
+<ul>
+<li><strong>动画效果</strong> — 关闭</li>
+<li><strong>透明效果</strong> — 关闭</li>
+</ul>
+<p>关闭后系统响应会更跟手，尤其对低配机器提升明显。</p>
+<h2 id="激活-Windows-和-Office"><a href="#激活-Windows-和-Office" class="headerlink" title="激活 Windows 和 Office"></a>激活 Windows 和 Office</h2><p>以<strong>管理员身份</strong>打开 CMD 或 PowerShell，输入：</p>
+<figure class="highlight powershell"><table><tr><td class="code"><pre><span class="line"><span class="built_in">irm</span> https://get.activated.win | <span class="built_in">iex</span></span><br></pre></td></tr></table></figure>
+
+<p>在弹出的菜单中选择：</p>
+<ul>
+<li><code>[1] HWID</code> — 永久激活 Windows（硬件数字许可证）</li>
+<li><code>[2] Ohook</code> — 永久激活 Office</li>
+</ul>
+<h2 id="永久禁止-Windows-更新"><a href="#永久禁止-Windows-更新" class="headerlink" title="永久禁止 Windows 更新"></a>永久禁止 Windows 更新</h2><p>使用 <strong>Windows Update Blocker</strong> 工具，一键永久禁止自动更新：</p>
+<p>下载地址：<a href="https://www.sordum.org/downloads/?st-windows-update-blocker">https://www.sordum.org/downloads/?st-windows-update-blocker</a></p>
+<h2 id="删除-禁用-Win11-无用功能"><a href="#删除-禁用-Win11-无用功能" class="headerlink" title="删除 &#x2F; 禁用 Win11 无用功能"></a>删除 &#x2F; 禁用 Win11 无用功能</h2><p><strong>Chris Titus Tech</strong> 的 Windows 工具箱，提供图形界面，一键删除或禁用各种臃肿功能。</p>
+<p>以<strong>管理员身份</strong>打开 CMD 或 PowerShell，输入：</p>
+<figure class="highlight powershell"><table><tr><td class="code"><pre><span class="line"><span class="built_in">irm</span> https://christitus.com/win | <span class="built_in">iex</span></span><br></pre></td></tr></table></figure>
+
+<p>GitHub 项目地址：<a href="https://github.com/ChrisTitusTech/winutil">https://github.com/ChrisTitusTech/winutil</a></p>
+<h2 id="系统汉化"><a href="#系统汉化" class="headerlink" title="系统汉化"></a>系统汉化</h2><p>如果安装的是英文版 Windows，参考以下教程进行汉化：</p>
+<p><a href="https://www.cnblogs.com/ACDIV/p/19156603">https://www.cnblogs.com/ACDIV/p/19156603</a></p>
+<h2 id="推荐软件"><a href="#推荐软件" class="headerlink" title="推荐软件"></a>推荐软件</h2><ul>
+<li><strong>Flow Launcher</strong> — 开源的快速启动器，类似 macOS 的 Spotlight，按快捷键即可搜索应用、文件、网页等</li>
+</ul>
+]]></content>
+      <categories>
+        <category>实用技巧</category>
+      </categories>
+      <tags>
+        <tag>生产力</tag>
+        <tag>折腾记录</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>电子扫盲｜写在前面</title>
+    <url>/2025/02/13/tech-basics-foreword/</url>
+    <content><![CDATA[<p>《FEEFEE电子扫盲》是为那些对电脑<strong>完全一窍不通</strong>的人群而撰写的，所以许多细节之处有所省略。</p>
+<h2 id="为什么想到写这样一个系列"><a href="#为什么想到写这样一个系列" class="headerlink" title="为什么想到写这样一个系列"></a>为什么想到写这样一个系列</h2><p>当我在机房看到20岁的同班同学打开了Chrome浏览器，直接在Google上搜索却没有反应，还举手说电脑坏了时，我沉默了。。。</p>
+<p>当我听到有人Windows系统卡死，抱怨道“安卓系统真垃圾”时，我沉默了。。。</p>
+<p>当有人给我发来一个.exe文件，问我这个文件怎么在他的mac上打不开时，我沉默了。。。</p>
+<p>当长辈问我明明有一个电脑（指显示器）为什么还买个笔记本时，我沉默了。。。</p>
+<p>随着手机的逐渐普及，越来越多人已经逐渐抛弃了电脑，甚至有人妄言：电脑已经没用了，手机能解决一切。如此的后果就是越来越多的年轻人正逐渐成为「赛博文盲」。</p>
+<p><a href="https://zhuanlan.zhihu.com/p/706499217">https://zhuanlan.zhihu.com/p/706499217</a></p>
+]]></content>
+      <categories>
+        <category>FeeFee电子扫盲</category>
+      </categories>
+      <tags>
+        <tag>电子扫盲</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>电子扫盲｜操作系统</title>
+    <url>/2025/02/20/tech-basics-operating-systems/</url>
+    <content><![CDATA[<p>电脑、手机都有操作系统（Operating System，简称OS），常见的电脑操作系统有<strong>Windows，Linux和macOS</strong>，常见的手机操作系统有<strong>安卓（Android）和iOS</strong>。<br>不同的操作系统之间是不能互通的！比如，当你发现老师发来的软件是.exe格式，而你正在使用macOS，那你就该知道这个软件我装不了，因为.exe是windows上才有的格式。</p>
+<p>先来说说电脑系统：<br>1、Windows是最常见的电脑操作系统，它是微软公司（Microsoft）开发的，<strong>跟安卓系统半毛钱关系没有！！</strong> 总有人会有类似这样的发言：“你的电脑是安卓还是苹果？”这是严重的笑话。<br>2、macOS是苹果的电脑系统，不要叫它iOS！！iOS指的是苹果的<strong>手机</strong>系统。<br>3、Linux是著名的开源系统（开源的意思是源代码公开），一般只有程序员会使用。<br>4、其他系统，如ChromeOS、Unix等，不需要了解。</p>
+]]></content>
+      <categories>
+        <category>FeeFee电子扫盲</category>
+      </categories>
+      <tags>
+        <tag>电子扫盲</tag>
       </tags>
   </entry>
   <entry>
@@ -451,21 +491,26 @@
       <categories>
         <category>FeeFee电子扫盲</category>
       </categories>
+      <tags>
+        <tag>电子扫盲</tag>
+      </tags>
   </entry>
   <entry>
-    <title>电子扫盲｜写在前面</title>
-    <url>/2025/02/13/tech-basics-foreword/</url>
-    <content><![CDATA[<p>《FEEFEE电子扫盲》是为那些对电脑<strong>完全一窍不通</strong>的人群而撰写的，所以许多细节之处有所省略。</p>
-<h1 id="为什么想到写这样一个系列"><a href="#为什么想到写这样一个系列" class="headerlink" title="为什么想到写这样一个系列"></a>为什么想到写这样一个系列</h1><p>当我在机房看到20岁的同班同学打开了Chrome浏览器，直接在Google上搜索却没有反应，还举手说电脑坏了时，我沉默了。。。</p>
-<p>当我听到有人Windows系统卡死，抱怨道“安卓系统真垃圾”时，我沉默了。。。</p>
-<p>当有人给我发来一个.exe文件，问我这个文件怎么在他的mac上打不开时，我沉默了。。。</p>
-<p>当长辈问我明明有一个电脑（指显示器）为什么还买个笔记本时，我沉默了。。。</p>
-<p>随着手机的逐渐普及，越来越多人已经逐渐抛弃了电脑，甚至有人妄言：电脑已经没用了，手机能解决一切。如此的后果就是越来越多的年轻人正逐渐称为「赛博文盲」。</p>
-<p><a href="https://zhuanlan.zhihu.com/p/706499217">https://zhuanlan.zhihu.com/p/706499217</a></p>
-<h1 id="后面的内容还没想好，过几天写"><a href="#后面的内容还没想好，过几天写" class="headerlink" title="后面的内容还没想好，过几天写"></a>后面的内容还没想好，过几天写</h1>]]></content>
+    <title>电子扫盲｜超分与补帧</title>
+    <url>/2025/03/13/tech-basics-upscaling-frame-generation/</url>
+    <content><![CDATA[<p>我们在分辨率这篇文章里提到过，如果我们玩游戏时想获得清晰的画面，就要拉高分辨率，而拉高分辨率的后果就是帧数降低。那有没有什么办法，能让我们在<strong>不手动拉高分辨率</strong>的情况下，画面也能变清晰呢？</p>
+<p>答案是有的。这就是<strong>超分辨率技术（super resolution）</strong>，俗称超分。超分就是利用一定的算法或者是AI技术，来将原本低分辨率的画面变成高分辨率的画面。比如你用DLSS将1K的画面超分到4K，此时你看到的是4K的画面，但是电脑实际上只渲染的是1K，所以压力大大减小，帧数因此也就提高了。</p>
+<p>另外一种技术是补帧，也叫<strong>帧生成（frame generation）</strong>，或者叫插帧也行。从名字来看就很好理解，就是用算法或者ai来添加额外的帧，从而使画面变得流畅。但是由于插帧一般的原理是<strong>根据两个帧补出它们中间的帧</strong>，所以需要等待下一帧出现才能补出上一帧，从而造成了延迟。原始帧越低，那么补帧延迟越高，效果越差。比如你将30帧补成120帧就没有将60帧补成120帧的效果好。</p>
+<p>在游戏画面越来越爆炸的今天，显卡的性能已经逐渐跟不上游戏的发展，因此超分与补帧几乎成为了刚需。各家都有各自的超分与补帧技术。下面简单的介绍一下。</p>
+<p><strong>DLSS（Deep Learning Super Sampling，深度学习超级采样）</strong>，俗称“大力水手”，是n卡（英伟达的显卡）才有的功能，包含了超分和插帧（插帧只有DLSS3才有，而DLSS3只有40系n卡才能开）。目前最新版本是DLSS4。</p>
+<p><strong>FSR（FidelityFX Super Resolution）</strong></p>
+]]></content>
       <categories>
         <category>FeeFee电子扫盲</category>
       </categories>
+      <tags>
+        <tag>电子扫盲</tag>
+      </tags>
   </entry>
   <entry>
     <title>用几个不同的大模型接力，我写了个原生的 macOS 版 WO Mic</title>
@@ -549,20 +594,6 @@
       </tags>
   </entry>
   <entry>
-    <title>电子扫盲｜超分与补帧</title>
-    <url>/2025/03/13/tech-basics-upscaling-frame-generation/</url>
-    <content><![CDATA[<p>我们在[[分辨率]]这篇文章里提到过，如果我们玩游戏时想获得清晰的画面，就要拉高分辨率，而拉高分辨率的后果就是帧数降低。那有没有什么办法，能让我们在<strong>不手动拉高分辨率</strong>的情况下，画面也能变清晰呢？</p>
-<p>答案是有的。这就是<strong>超分辨率技术（super resolution）</strong>，俗称超分。超分就是利用一定的算法或者是AI技术，来将原本低分辨率的画面变成高分辨率的画面。比如你用DLSS将1K的画面超分到4K，此时你看到的是4K的画面，但是电脑实际上只渲染的是1K，所以压力大大减小，帧数因此也就提高了。</p>
-<p>另外一种技术是补帧，也叫<strong>帧生成（frame generation）</strong>，或者叫插帧也行。从名字来看就很好理解，就是用算法或者ai来添加额外的帧，从而使画面变得流畅。但是由于插帧一般的原理是<strong>根据两个帧补出它们中间的帧</strong>，所以需要等待下一帧出现才能补出上一帧，从而造成了延迟。原始帧越低，那么补帧延迟越高，效果越差。比如你将30帧补成120帧就没有将60帧补成120帧的效果好。</p>
-<p>在游戏画面越来越爆炸的今天，显卡的性能已经逐渐跟不上游戏的发展，因此超分与补帧几乎成为了刚需。各家都有各自的超分与补帧技术。下面简单的介绍一下。</p>
-<p><strong>DLSS（Deep Learning Super Sampling，深度学习超级采样）</strong>，俗称“大力水手”，是n卡（英伟达的显卡）才有的功能，包含了超分和插帧（插帧只有DLSS3才有，而DLSS3只有40系n卡才能开）。目前最新版本是DLSS4。</p>
-<p><strong>FSR（FidelityFX Super Resolution）</strong></p>
-]]></content>
-      <categories>
-        <category>FeeFee电子扫盲</category>
-      </categories>
-  </entry>
-  <entry>
     <title>给 IINA 加上长按倍速：左右键加速慢放，短按快进退</title>
     <url>/2026/10/04/iina-arrow-key-speed-control-plugin/</url>
     <content><![CDATA[<p>平时在手机或网页上看视频，长按倍速、松开恢复原速用得很顺手。但在 Mac 上用 IINA 时，左右方向键默认只能固定快进&#x2F;快退 5 秒。想快速过一下无聊片段时狂按快进容易跳过关键内容，按住不放又完全没反应。GitHub issue 里早有人提过这类需求（比如 #4437、#4929），但官方一直没有内置。</p>
@@ -619,20 +650,11 @@
       </categories>
       <tags>
         <tag>macOS</tag>
-        <tag>折腾记录</tag>
         <tag>生产力</tag>
+        <tag>折腾记录</tag>
       </tags>
   </entry>
-  <entry>
-    <title>电子扫盲｜操作系统</title>
-    <url>/2025/02/20/tech-basics-operating-systems/</url>
-    <content><![CDATA[<p>电脑、手机都有操作系统（Operating System，简称OS），常见的电脑操作系统有<strong>Windows，Linux和macOS</strong>，常见的手机操作系统有<strong>安卓（Android）和iOS</strong>。<br>不同的操作系统之间是不能互通的！比如，当你发现老师发来的软件是.exe格式，而你正在使用macOS，那你就该知道这个软件我装不了，因为.exe是windows上才有的格式。</p>
-<p>先来说说电脑系统：<br>1、Windows是最常见的电脑操作系统，它是微软公司（Microsoft）开发的，<strong>跟安卓系统半毛钱关系没有！！</strong> 总有人会有类似这样的发言：“你的电脑是安卓还是苹果？”这是严重的笑话。<br>2、macOS是苹果的电脑系统，不要叫它iOS！！iOS指的是苹果的<strong>手机</strong>系统。<br>3、Linux是著名的开源系统（开源的意思是源代码公开），一般只有程序员会使用。<br>4、其他系统，如ChromeOS、Unix等，不需要了解。</p>
-]]></content>
-      <categories>
-        <category>FeeFee电子扫盲</category>
-      </categories>
-  </entry>
+  
   
   <entry>
     <title>个人履历</title>
@@ -693,16 +715,135 @@
 
 ]]></content>
   </entry>
-  <entry>
-    <title>archives</title>
-    <url>/archives/index.html</url>
-    <content><![CDATA[]]></content>
-  </entry>
+  
   <entry>
     <title>分类</title>
     <url>/categories/index.html</url>
     <content><![CDATA[]]></content>
   </entry>
+  <entry>
+    <title>archives</title>
+    <url>/archives/index.html</url>
+    <content><![CDATA[]]></content>
+  </entry>
+  
+  
+  <entry>
+    <title>小游戏</title>
+    <url>/games/index.html</url>
+    <content><![CDATA[
+<section class="gm-studio" id="fs-games-studio" aria-label="小游戏游乐场">
+  <div class="gm-mobile-tabs" role="tablist" aria-label="切换视图">
+    <button class="gm-mobile-tab is-active" type="button" role="tab" aria-selected="true" data-tab="stage">游戏画面</button>
+    <button class="gm-mobile-tab" type="button" role="tab" aria-selected="false" data-tab="sidebar">游戏列表 (0)</button>
+  </div>
+
+  <aside class="gm-sidebar" aria-label="游戏列表">
+    <div class="gm-sidebar-head">
+      <div class="gm-sidebar-title-row">
+        <h2>游戏列表</h2>
+        <div class="gm-sidebar-head-right">
+          <span class="gm-game-count" id="gm-game-count">0 款</span>
+          <button class="gm-sidebar-collapse-btn" id="gm-sidebar-collapse-btn" type="button" title="收起游戏列表" aria-label="收起游戏列表">
+            <i class="fas fa-angles-left" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <label class="gm-search-box" aria-label="筛选小游戏">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input id="gm-search-input" type="search" placeholder="筛选游戏名称或玩法…" autocomplete="off" spellcheck="false">
+      </label>
+      
+    </div>
+
+    <div class="gm-sidebar-scroll">
+      <div class="gm-recent-section" id="gm-recent-section" hidden>
+        <button class="gm-section-toggle" id="gm-recent-toggle" type="button" aria-expanded="true" aria-controls="gm-recent-body">
+          <span class="gm-section-label"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> 最近玩过</span>
+          <i class="fas fa-chevron-down gm-section-caret" aria-hidden="true"></i>
+        </button>
+        <div class="gm-recent-body" id="gm-recent-body">
+          <div class="gm-recent-list" id="gm-recent-list"></div>
+        </div>
+      </div>
+
+      <div class="gm-all-section">
+        <div class="gm-section-heading">全部游戏</div>
+        <div class="gm-game-list" id="gm-game-list" role="listbox" aria-label="全部游戏">
+          <div class="gm-empty-list">
+        <i class="fas fa-gamepad" aria-hidden="true"></i>
+        <p>还没有收录小游戏</p>
+      </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="gm-stage" id="gm-stage">
+    <div class="gm-stage-topbar">
+      <div class="gm-stage-left">
+        <button class="gm-tool-btn gm-sidebar-expand-btn" id="gm-sidebar-expand-btn" type="button" title="展开游戏列表" aria-label="展开游戏列表">
+          <i class="fas fa-gamepad" aria-hidden="true"></i>
+          <span>游戏列表</span>
+        </button>
+        <div class="gm-stage-title-pill" id="gm-stage-title-pill">
+          <strong id="gm-stage-title">未选择游戏</strong>
+          <span id="gm-stage-genre"></span>
+        </div>
+      </div>
+      <div class="gm-stage-tools">
+        <button class="gm-tool-btn" id="gm-reload-btn" type="button" title="重新加载游戏" aria-label="重新加载游戏" hidden>
+          <i class="fas fa-rotate-right" aria-hidden="true"></i>
+        </button>
+        <button class="gm-tool-btn" id="gm-stop-btn" type="button" title="关闭游戏并返回封面" aria-label="关闭游戏" hidden>
+          <i class="fas fa-xmark" aria-hidden="true"></i>
+        </button>
+        <button class="gm-tool-btn" id="gm-web-fs-btn" type="button" title="浏览器内全屏" aria-label="浏览器内全屏" aria-pressed="false">
+          <i class="fas fa-expand" aria-hidden="true"></i>
+        </button>
+        <button class="gm-tool-btn" id="gm-native-fs-btn" type="button" title="整个显示器全屏" aria-label="整个显示器全屏" aria-pressed="false">
+          <i class="fas fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="gm-viewport" id="gm-viewport">
+      <div class="gm-launch-screen" id="gm-launch-screen">
+        <div class="gm-launch-card">
+          <span class="gm-launch-genre" id="gm-launch-genre"></span>
+          <h2 class="gm-launch-title" id="gm-launch-title">选择一款小游戏</h2>
+          <p class="gm-launch-desc" id="gm-launch-desc"></p>
+          <div class="gm-launch-controls" id="gm-launch-controls" hidden>
+            <i class="fas fa-keyboard" aria-hidden="true"></i>
+            <span id="gm-launch-controls-text"></span>
+          </div>
+          <button class="gm-start-btn" id="gm-start-btn" type="button" disabled>
+            <i class="fas fa-play" aria-hidden="true"></i>
+            <span>开始游戏</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="gm-loading-overlay" id="gm-loading-overlay" hidden>
+        <div class="gm-loading-box">
+          <div class="gm-loading-label">
+            <span id="gm-loading-title">正在加载游戏…</span>
+            <span class="gm-loading-pct" id="gm-loading-pct">0%</span>
+          </div>
+          <div class="gm-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="gm-progress-fill" id="gm-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="gm-frame-host" id="gm-frame-host"></div>
+    </div>
+  </div>
+</section>
+<script type="application/json" id="fs-games-data">{"games":[]}</script>
+]]></content>
+  </entry>
+  
   
   <entry>
     <title>狒狒导航</title>
@@ -711,193 +852,24 @@
   </entry>
   
   <entry>
-    <title>movies</title>
-    <url>/movies/index.html</url>
-    <content><![CDATA[]]></content>
-  </entry>
-  
-  <entry>
-    <title>狒狒音乐盒</title>
-    <url>/music/index.html</url>
-    <content><![CDATA[<div class="cyber-music-deck">
-<header class="deck-status-bar">
-<div class="deck-status-item">
-<span class="status-dot"></span>
-<span class="status-label">NETEASE AUDIO ENGINE ACTIVE</span>
-</div>
-<div class="deck-status-item right">
-<span class="status-tag">VIP LOGIN SYNC ENABLED</span>
-</div>
-</header>
-<div class="deck-control-card">
-<div class="deck-card-top">
-<div class="deck-title-group">
-<h2>AUDIO STREAM &amp; SOUNDTRACKS</h2>
-<p>网易云音乐直连播放台 · 在浏览器中登录网易云可同步完整 VIP 会员曲目</p>
-</div>
-<a class="deck-account-btn" href="https://music.163.com/#/user?id=1387620746" target="_blank" rel="noopener">
-<i class="fas fa-compact-disc fa-spin-hover"></i> 乱与狒的网易云主页 ↗
-</a>
-</div>
-<div class="deck-presets">
-<span class="preset-title">快捷歌单:</span>
-<button class="preset-chip active" type="button" data-id="24381616"><i class="fas fa-play"></i> 狒狒精选</button>
-<button class="preset-chip" type="button" data-id="547477546"><i class="fas fa-bolt"></i> 赛博朋克 / 电子</button>
-<button class="preset-chip" type="button" data-id="26467411"><i class="fas fa-moon"></i> 深夜 Chill Out</button>
-</div>
-<div class="deck-input-bar">
-<label for="music-playlist-input">切换自定义歌单</label>
-<div class="input-shell">
-<i class="fas fa-link input-icon"></i>
-<input id="music-playlist-input" type="text" placeholder="输入网易云歌单 ID (例如 24381616)" value="24381616">
-<button id="music-load-btn" type="button">切换音轨 ↗</button>
-</div>
-</div>
-</div>
-<div class="deck-player-frame">
-<div class="frame-header-bar">
-<div class="frame-dots"><span></span><span></span><span></span></div>
-<span class="frame-label" id="frame-current-id">PLAYLIST ID: 24381616</span>
-</div>
-<div class="frame-content">
-<iframe id="music-iframe" border="0" marginwidth="0" marginheight="0" width="100%" height="450" src="//music.163.com/outchain/player?type=0&id=24381616&auto=0&height=430" aria-label="网易云音乐官方播放器"></iframe>
-</div>
-</div>
-</div>
-
-<script>
-(() => {
-  const input = document.getElementById('music-playlist-input');
-  const loadBtn = document.getElementById('music-load-btn');
-  const iframe = document.getElementById('music-iframe');
-  const currentIdLabel = document.getElementById('frame-current-id');
-  const chips = document.querySelectorAll('.preset-chip');
-
-  if (!iframe) return;
-
-  const loadPlaylist = (id) => {
-    const cleanId = String(id).trim().replace(/\D/g, '');
-    if (!cleanId) return;
-
-    if (input) input.value = cleanId;
-    if (currentIdLabel) currentIdLabel.textContent = `PLAYLIST ID: ${cleanId}`;
-    iframe.src = `//music.163.com/outchain/player?type=0&id=${cleanId}&auto=0&height=430`;
-
-    chips.forEach(chip => {
-      chip.classList.toggle('active', chip.dataset.id === cleanId);
-    });
-  };
-
-  if (loadBtn && input) {
-    loadBtn.addEventListener('click', () => loadPlaylist(input.value));
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') loadPlaylist(input.value);
-    });
-  }
-
-  chips.forEach(chip => {
-    chip.addEventListener('click', () => {
-      const id = chip.dataset.id;
-      if (id) loadPlaylist(id);
-    });
-  });
-})();
-</script>
-]]></content>
-  </entry>
-  
-  <entry>
     <title>项目</title>
     <url>/projects/index.html</url>
     <content><![CDATA[
 <div class="projects-container">
 <div class="projects-grid">
-<article class="project-showcase-card featured">
-<div class="project-card-header">
-<div class="project-type-badge"><i class="fas fa-layer-group"></i> 全栈工程 / 架构设计</div>
-<span class="project-time-pill"><i class="far fa-calendar-alt"></i> 2026.02 - 至今</span>
-</div>
-<div class="project-card-body">
-<h2 class="project-title">Fee Space &amp; Fee Admin 博客管理控制台</h2>
-<p class="project-desc">基于 Node.js 独立研发的轻量级博客全生命周期本地管理控制台。构建了双栏 AST 实时预览编辑器、自动化 WebP 图片转换与引用清洗管线、6 并发全网死链健康探测、近 365 天 GitHub 风格创作热力图，以及具备版本快照对比与回收站恢复机制的轻量数据治理架构。</p>
-<div class="project-tags">
-<span class="project-tag">Node.js</span>
-<span class="project-tag">Express 5</span>
-<span class="project-tag">Vanilla JS</span>
-<span class="project-tag">cwebp Pipeline</span>
-<span class="project-tag">Hexo</span>
-<span class="project-tag">SSE Live Stream</span>
-</div>
-<div class="project-highlights">
-<div class="highlight-item"><i class="fas fa-check-circle"></i> 剪贴板（⌘V）与拖拽图片秒级直传并自动无损转换为 WebP</div>
-<div class="highlight-item"><i class="fas fa-check-circle"></i> 52 周创作活动热力图与分类词云数据大盘</div>
-<div class="highlight-item"><i class="fas fa-check-circle"></i> 全异步死链并发健康探测与状态标签反馈</div>
-</div>
-</div>
-<div class="project-card-footer">
-<a href="https://github.com/luanyufei" class="project-btn primary" target="_blank" rel="noopener"><i class="fab fa-github"></i> <span>GitHub 源码 ↗</span></a>
-<a href="/about/" class="project-btn"><i class="fas fa-user-circle"></i> <span>在个人履历中查看 ↗</span></a>
-</div>
-</article>
-
 <article class="project-showcase-card">
 <div class="project-card-header">
-<div class="project-type-badge"><i class="fas fa-layer-group"></i> 深度学习 / 计算机视觉</div>
-<span class="project-time-pill"><i class="far fa-calendar-alt"></i> 2026.01 - 2026.05</span>
+<div class="project-type-badge"><i class="fas fa-layer-group"></i> 占位</div>
 </div>
 <div class="project-card-body">
-<h2 class="project-title">基于 GAN 网络的高分辨率图像换脸软件实现</h2>
-<p class="project-desc">基于生成对抗网络（GAN）构建高保真面部特征解耦与特征融合管线。实现多姿态与不同光照条件下的高分辨率面部属性迁移与边缘平滑融合，设计了多尺度判别器与身份保持损失（Identity-Preserving Loss）以提升换脸真实感与细节保真度。</p>
-<div class="project-tags">
-<span class="project-tag">Python</span>
-<span class="project-tag">PyTorch</span>
-<span class="project-tag">GAN</span>
-<span class="project-tag">OpenCV</span>
-<span class="project-tag">CUDA</span>
-</div>
-<div class="project-highlights">
-<div class="highlight-item"><i class="fas fa-check-circle"></i> 实现了人脸关键点对齐与面部特征解耦编码架构</div>
-<div class="highlight-item"><i class="fas fa-check-circle"></i> 融合泊松边缘融合算法，消除了换脸拼接色差与伪影</div>
-</div>
-</div>
-<div class="project-card-footer">
-<a href="/about/" class="project-btn"><i class="fas fa-info-circle"></i> <span>了解背景详情 ↗</span></a>
-</div>
-</article>
-
-<article class="project-showcase-card">
-<div class="project-card-header">
-<div class="project-type-badge"><i class="fas fa-layer-group"></i> 嵌入式硬件 / 单片机</div>
-<span class="project-time-pill"><i class="far fa-calendar-alt"></i> 2025.03 - 2025.05</span>
-</div>
-<div class="project-card-body">
-<h2 class="project-title">基于 STC89C52 的高精度电子万年历设计</h2>
-<p class="project-desc">基于 STC89C52 单片机与 DS1302 实时时钟芯片独立设计高精度万年历硬件系统。涵盖单片机最小系统搭建、DS1302 时钟总线时序驱动编写、LCD1602 字符液晶屏动态刷新与按键中断控制，完成了 PCB 原理图绘制、元器件焊接与低功耗固件调优。</p>
-<div class="project-tags">
-<span class="project-tag">C语言</span>
-<span class="project-tag">STC89C52</span>
-<span class="project-tag">DS1302 时钟</span>
-<span class="project-tag">LCD1602</span>
-<span class="project-tag">PCB 原理图</span>
-</div>
-<div class="project-highlights">
-<div class="highlight-item"><i class="fas fa-check-circle"></i> 严格时序控制，时间偏差每月小于 ±5 秒</div>
-<div class="highlight-item"><i class="fas fa-check-circle"></i> 支持闹钟、公农历换算与掉电时间保持</div>
-</div>
-</div>
-<div class="project-card-footer">
-<a href="/about/" class="project-btn"><i class="fas fa-info-circle"></i> <span>了解背景详情 ↗</span></a>
+<h2 class="project-title">占位占位占位</h2>
+<p class="project-desc">占位占位占位</p>
 </div>
 </article>
 </div>
 </div>
 
 ]]></content>
-  </entry>
-  <entry>
-    <title>标签</title>
-    <url>/tags/index.html</url>
-    <content><![CDATA[]]></content>
   </entry>
   <entry>
     <title>FeeFee动态</title>
@@ -905,8 +877,329 @@
     <content><![CDATA[]]></content>
   </entry>
   
+  <entry>
+    <title>Fee MC World 实时地图</title>
+    <url>/mc-map/index.html</url>
+    <content><![CDATA[
+<section class="mc-map-shell" aria-label="Fee MC World 实时地图区域">
+  <div class="mc-map-stage" id="mc-map-embed-slot">
+    <div class="mc-map-placeholder">
+      <img class="mc-map-placeholder-logo no-lazy no-lightbox" src="/image/feemcworld-logo.webp" alt="Fee MC World" width="220" height="110">
+      <p class="mc-map-placeholder-title">互动地图预留区域</p>
+      <p class="mc-map-placeholder-desc">此处预留用于接入 Fee MC World 服务器实时互动地图（如 BlueMap / Dynmap iframe 或自定义渲染画布）。</p>
+    </div>
+  </div>
+</section>
+
+]]></content>
+  </entry>
   
-  
-  
-  
+  <entry>
+    <title>标签</title>
+    <url>/tags/index.html</url>
+    <content><![CDATA[]]></content>
+  </entry>
+  <entry>
+    <title>音乐</title>
+    <url>/music/index.html</url>
+    <content><![CDATA[
+<section class="am-studio" id="fs-music-studio" aria-label="音乐播放器">
+  <div class="am-mobile-tabs" role="tablist" aria-label="切换视图">
+    <button class="am-mobile-tab is-active" type="button" role="tab" aria-selected="true" data-tab="player">正在播放</button>
+    <button class="am-mobile-tab" type="button" role="tab" aria-selected="false" data-tab="playlist">歌单 (12)</button>
+  </div>
+
+  <aside class="am-sidebar" aria-label="歌单与曲目">
+    <div class="am-sidebar-head">
+      <div class="am-sidebar-title-row">
+        <button class="am-playlist-trigger" id="am-playlist-trigger" type="button" aria-expanded="false" aria-controls="am-playlist-menu" title="切换歌单">
+          <span class="am-playlist-name" id="am-playlist-name">FEEFEENOON 的2026年度歌单</span>
+          <i class="fas fa-chevron-down am-playlist-caret" aria-hidden="true"></i>
+        </button>
+        <div class="am-sidebar-head-right">
+          <span class="am-track-count" id="am-track-count">12 首</span>
+          <button class="am-sidebar-collapse-btn" id="am-sidebar-collapse-btn" type="button" title="收起歌单栏" aria-label="收起歌单栏">
+            <i class="fas fa-angles-left" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="am-playlist-menu" id="am-playlist-menu" role="listbox" aria-label="选择歌单" hidden></div>
+
+      <label class="am-search-box" aria-label="筛选歌曲">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input id="am-search-input" type="search" placeholder="筛选歌名、歌手或专辑…" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+    <div class="am-track-list" id="am-track-list" role="listbox" aria-label="歌曲列表">
+      
+          <button class="am-track-row is-active" type="button" role="option" aria-selected="true" data-track-id="ding-shiguang-yikou" data-index="0">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">01</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#b45309">
+              <img class="no-lightbox" src="/music/tracks/album-shikuang-dianying.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">一口</strong>
+              <span class="am-track-artist">丁世光 · 实况电影</span>
+            </span>
+            <span class="am-track-dur">05:08</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="ding-shiguang-ruguo-women" data-index="1">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">02</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#9a3412">
+              <img class="no-lightbox" src="/music/tracks/album-shenjingzhi.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">如果我们当时一起会怎么样</strong>
+              <span class="am-track-artist">丁世光 · 神经誌</span>
+            </span>
+            <span class="am-track-dur">04:08</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="ding-shiguang-xiaoshimei" data-index="2">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">03</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#c2410c">
+              <img class="no-lightbox" src="/music/tracks/album-shenjingzhi.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">小师妹</strong>
+              <span class="am-track-artist">丁世光 · 神经誌</span>
+            </span>
+            <span class="am-track-dur">04:11</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="ding-shiguang-yueshi" data-index="3">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">04</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#4338ca">
+              <img class="no-lightbox" src="/music/tracks/album-shikuang-dianying.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">月食</strong>
+              <span class="am-track-artist">丁世光 · 实况电影</span>
+            </span>
+            <span class="am-track-dur">04:34</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="ding-shiguang-ai-zai-shenme-difang" data-index="4">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">05</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#b91c1c">
+              <img class="no-lightbox" src="/music/tracks/album-shenjingzhi.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">爱在什么地方都有</strong>
+              <span class="am-track-artist">丁世光 · 神经誌</span>
+            </span>
+            <span class="am-track-dur">04:07</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="ding-shiguang-hudieshan" data-index="5">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">06</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#0f766e">
+              <img class="no-lightbox" src="/music/tracks/album-beimian-shi-wo.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">蝴蝶山</strong>
+              <span class="am-track-artist">丁世光 · 背面是我</span>
+            </span>
+            <span class="am-track-dur">03:59</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="lu-guangzhong-darenzhong" data-index="6">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">07</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#d97706">
+              <img class="no-lightbox" src="/music/tracks/album-darenzhong.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">大人中</strong>
+              <span class="am-track-artist">卢广仲 · 大人中</span>
+            </span>
+            <span class="am-track-dur">04:42</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="lu-guangzhong-yuzai" data-index="7">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">08</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#0284c7">
+              <img class="no-lightbox" src="/music/tracks/album-yuzai.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">鱼仔</strong>
+              <span class="am-track-artist">卢广仲 · 鱼仔</span>
+            </span>
+            <span class="am-track-dur">04:41</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="song-dongye-zaixiangxiang" data-index="8">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">09</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#475569">
+              <img class="no-lightbox" src="/music/tracks/album-zaixiangxiang.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">再想想</strong>
+              <span class="am-track-artist">宋冬野 · 再想想</span>
+            </span>
+            <span class="am-track-dur">05:01</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="song-dongye-xiexieni" data-index="9">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">10</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#57534e">
+              <img class="no-lightbox" src="/music/tracks/album-zaixiangxiang.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">谢谢你</strong>
+              <span class="am-track-artist">宋冬野 · 再想想</span>
+            </span>
+            <span class="am-track-dur">04:52</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="tao-zhe-taoyan-hongloumeng" data-index="10">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">11</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#ea580c">
+              <img class="no-lightbox" src="/music/tracks/album-heise-liuding.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">讨厌红楼梦</strong>
+              <span class="am-track-artist">陶喆 · 黑色柳丁</span>
+            </span>
+            <span class="am-track-dur">04:02</span>
+          </button>
+          <button class="am-track-row" type="button" role="option" aria-selected="false" data-track-id="wei-ruxuan-i-will-be-fine" data-index="11">
+            <span class="am-track-index" aria-hidden="true">
+              <span class="am-track-num">12</span>
+              <span class="am-eq"><i></i><i></i><i></i></span>
+            </span>
+            <span class="am-track-thumb" style="--thumb-accent:#be185d">
+              <img class="no-lightbox" src="/music/tracks/album-molu-kuanghua.webp" alt="" loading="lazy" decoding="async" width="44" height="44">
+            </span>
+            <span class="am-track-meta">
+              <strong class="am-track-title">I Will Be Fine</strong>
+              <span class="am-track-artist">魏如萱 · 末路狂花</span>
+            </span>
+            <span class="am-track-dur">03:41</span>
+          </button>
+    </div>
+  </aside>
+
+  <div class="am-stage" id="am-stage" data-has-lyrics="true">
+    <div class="am-mesh-bg" aria-hidden="true">
+      <span class="am-mesh-orb orb-1"></span>
+      <span class="am-mesh-orb orb-2"></span>
+      <span class="am-mesh-orb orb-3"></span>
+      <span class="am-mesh-vignette"></span>
+    </div>
+
+    <div class="am-stage-topbar">
+      <div class="am-stage-left-tools">
+        <button class="am-tool-btn am-sidebar-expand-btn" id="am-sidebar-expand-btn" type="button" title="展开歌单" aria-label="展开歌单">
+          <i class="fas fa-list-ul" aria-hidden="true"></i>
+          <span>歌单</span>
+        </button>
+      </div>
+      <div class="am-stage-tools">
+        <button class="am-tool-btn am-trans-btn" id="am-trans-toggle" type="button" title="显示 / 隐藏译文" aria-label="切换双语译文" aria-pressed="true" hidden>
+          <span>译</span>
+        </button>
+        <button class="am-tool-btn" id="am-lyrics-toggle" type="button" title="切换歌词显示" aria-label="切换歌词显示" aria-pressed="true">
+          <i class="fas fa-quote-right" aria-hidden="true"></i>
+        </button>
+        <button class="am-tool-btn" id="am-fullscreen-btn" type="button" title="沉浸全屏 (F)" aria-label="沉浸全屏" aria-pressed="false">
+          <i class="fas fa-expand" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="am-stage-grid">
+      <div class="am-deck">
+        <div class="am-cover-frame">
+          <div class="am-cover-shadow" id="am-cover-shadow" aria-hidden="true"></div>
+          <div class="am-cover-box" id="am-cover-box">
+            <img id="am-cover-img" class="no-lazy no-lightbox" src="/music/tracks/album-shikuang-dianying.webp" alt="一口" crossorigin="anonymous">
+            <div class="am-cover-placeholder" id="am-cover-placeholder" hidden>
+              <i class="fas fa-music" aria-hidden="true"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="am-now-meta">
+          <h2 class="am-now-title" id="am-now-title">一口</h2>
+          <p class="am-now-sub" id="am-now-sub">丁世光 — 实况电影</p>
+        </div>
+
+        <div class="am-scrubber-wrap">
+          <div class="am-scrubber" id="am-scrubber" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="am-scrubber-track">
+              <div class="am-scrubber-buffer" id="am-scrubber-buffer"></div>
+              <div class="am-scrubber-fill" id="am-scrubber-fill"></div>
+            </div>
+          </div>
+          <div class="am-time-row">
+            <span id="am-time-current">00:00</span>
+            <span id="am-time-remain">-05:08</span>
+          </div>
+        </div>
+
+        <div class="am-controls">
+          <button class="am-ctrl-btn is-subtle" id="am-mode-btn" type="button" title="列表循环" aria-label="切换播放模式">
+            <i class="fas fa-repeat" aria-hidden="true"></i>
+          </button>
+          <button class="am-ctrl-btn" id="am-prev-btn" type="button" title="上一首 (P)" aria-label="上一首">
+            <i class="fas fa-backward-step" aria-hidden="true"></i>
+          </button>
+          <button class="am-ctrl-btn is-play" id="am-play-btn" type="button" title="播放 / 暂停 (Space)" aria-label="播放">
+            <i class="fas fa-play" aria-hidden="true"></i>
+          </button>
+          <button class="am-ctrl-btn" id="am-next-btn" type="button" title="下一首 (N)" aria-label="下一首">
+            <i class="fas fa-forward-step" aria-hidden="true"></i>
+          </button>
+          <button class="am-ctrl-btn is-subtle" id="am-mute-btn" type="button" title="静音" aria-label="静音">
+            <i class="fas fa-volume-high" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="am-volume-row">
+          <i class="fas fa-volume-low" aria-hidden="true"></i>
+          <div class="am-volume-slider" id="am-volume-slider" role="slider" tabindex="0" aria-label="音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="85">
+            <div class="am-volume-track">
+              <div class="am-volume-fill" id="am-volume-fill"></div>
+            </div>
+          </div>
+          <i class="fas fa-volume-high" aria-hidden="true"></i>
+        </div>
+      </div>
+
+      <div class="am-lyrics-pane" id="am-lyrics-pane" aria-label="动态歌词">
+        <div class="am-lyrics-viewport" id="am-lyrics-viewport">
+          <div class="am-lyrics-inner" id="am-lyrics-inner"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script type="application/json" id="fs-music-data">{"playlists":[{"id":"feefeenoon-2026","name":"FEEFEENOON 的2026年度歌单","cover":"/music/tracks/album-shikuang-dianying.webp","trackIds":["ding-shiguang-yikou","ding-shiguang-ruguo-women","ding-shiguang-xiaoshimei","ding-shiguang-yueshi","ding-shiguang-ai-zai-shenme-difang","ding-shiguang-hudieshan","lu-guangzhong-darenzhong","lu-guangzhong-yuzai","song-dongye-zaixiangxiang","song-dongye-xiexieni","tao-zhe-taoyan-hongloumeng","wei-ruxuan-i-will-be-fine"]},{"id":"demo-lyrics","name":"动态歌词演示","cover":"/music/tracks/paper-glow.webp","trackIds":["paper-glow","midnight-build","pine-mist"]}],"tracks":[{"id":"ding-shiguang-yikou","title":"一口","artist":"丁世光","album":"实况电影","cover":"/music/tracks/album-shikuang-dianying.webp","audio":"/music/tracks/ding-shiguang-yikou.mp3","lrc":"/music/tracks/ding-shiguang-yikou.lrc","duration":"05:08","accent":"#b45309"},{"id":"ding-shiguang-ruguo-women","title":"如果我们当时一起会怎么样","artist":"丁世光","album":"神经誌","cover":"/music/tracks/album-shenjingzhi.webp","audio":"/music/tracks/ding-shiguang-ruguo-women.mp3","lrc":"/music/tracks/ding-shiguang-ruguo-women.lrc","duration":"04:08","accent":"#9a3412"},{"id":"ding-shiguang-xiaoshimei","title":"小师妹","artist":"丁世光","album":"神经誌","cover":"/music/tracks/album-shenjingzhi.webp","audio":"/music/tracks/ding-shiguang-xiaoshimei.mp3","lrc":"/music/tracks/ding-shiguang-xiaoshimei.lrc","duration":"04:11","accent":"#c2410c"},{"id":"ding-shiguang-yueshi","title":"月食","artist":"丁世光","album":"实况电影","cover":"/music/tracks/album-shikuang-dianying.webp","audio":"/music/tracks/ding-shiguang-yueshi.mp3","lrc":"/music/tracks/ding-shiguang-yueshi.lrc","duration":"04:34","accent":"#4338ca"},{"id":"ding-shiguang-ai-zai-shenme-difang","title":"爱在什么地方都有","artist":"丁世光","album":"神经誌","cover":"/music/tracks/album-shenjingzhi.webp","audio":"/music/tracks/ding-shiguang-ai-zai-shenme-difang.mp3","lrc":"/music/tracks/ding-shiguang-ai-zai-shenme-difang.lrc","duration":"04:07","accent":"#b91c1c"},{"id":"ding-shiguang-hudieshan","title":"蝴蝶山","artist":"丁世光","album":"背面是我","cover":"/music/tracks/album-beimian-shi-wo.webp","audio":"/music/tracks/ding-shiguang-hudieshan.mp3","lrc":"/music/tracks/ding-shiguang-hudieshan.lrc","duration":"03:59","accent":"#0f766e"},{"id":"lu-guangzhong-darenzhong","title":"大人中","artist":"卢广仲","album":"大人中","cover":"/music/tracks/album-darenzhong.webp","audio":"/music/tracks/lu-guangzhong-darenzhong.mp3","lrc":"/music/tracks/lu-guangzhong-darenzhong.lrc","duration":"04:42","accent":"#d97706"},{"id":"lu-guangzhong-yuzai","title":"鱼仔","artist":"卢广仲","album":"鱼仔","cover":"/music/tracks/album-yuzai.webp","audio":"/music/tracks/lu-guangzhong-yuzai.mp3","lrc":"/music/tracks/lu-guangzhong-yuzai.lrc","duration":"04:41","accent":"#0284c7"},{"id":"song-dongye-zaixiangxiang","title":"再想想","artist":"宋冬野","album":"再想想","cover":"/music/tracks/album-zaixiangxiang.webp","audio":"/music/tracks/song-dongye-zaixiangxiang.mp3","lrc":"/music/tracks/song-dongye-zaixiangxiang.lrc","duration":"05:01","accent":"#475569"},{"id":"song-dongye-xiexieni","title":"谢谢你","artist":"宋冬野","album":"再想想","cover":"/music/tracks/album-zaixiangxiang.webp","audio":"/music/tracks/song-dongye-xiexieni.mp3","lrc":"/music/tracks/song-dongye-xiexieni.lrc","duration":"04:52","accent":"#57534e"},{"id":"tao-zhe-taoyan-hongloumeng","title":"讨厌红楼梦","artist":"陶喆","album":"黑色柳丁","cover":"/music/tracks/album-heise-liuding.webp","audio":"/music/tracks/tao-zhe-taoyan-hongloumeng.mp3","lrc":"/music/tracks/tao-zhe-taoyan-hongloumeng.lrc","duration":"04:02","accent":"#ea580c"},{"id":"wei-ruxuan-i-will-be-fine","title":"I Will Be Fine","artist":"魏如萱","album":"末路狂花","cover":"/music/tracks/album-molu-kuanghua.webp","audio":"/music/tracks/wei-ruxuan-i-will-be-fine.mp3","lrc":"/music/tracks/wei-ruxuan-i-will-be-fine.lrc","duration":"03:41","accent":"#be185d"},{"id":"paper-glow","title":"纸面微光","artist":"Fee Space Session","album":"Warm Paper Tape","cover":"/music/tracks/paper-glow.webp","audio":"/music/tracks/paper-glow.m4a","lrc":"/music/tracks/paper-glow.lrc","duration":"00:36","accent":"#c9401a"},{"id":"midnight-build","title":"深夜编译","artist":"Fee Space Session","album":"Late Night Loops","cover":"/music/tracks/midnight-build.webp","audio":"/music/tracks/midnight-build.m4a","lrc":"/music/tracks/midnight-build.lrc","duration":"00:34","accent":"#2563eb"},{"id":"pine-mist","title":"晨雾松林 (Instrumental)","artist":"Fee Space Session","album":"Quiet Sketches","cover":"/music/tracks/pine-mist.webp","audio":"/music/tracks/pine-mist.m4a","lrc":"","duration":"00:32","accent":"#0d9488"}]}</script>
+]]></content>
+  </entry>
 </search>

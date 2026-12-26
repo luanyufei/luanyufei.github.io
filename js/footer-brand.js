@@ -128,12 +128,26 @@
       if (isOpen()) close();
       else open();
     });
-    document.addEventListener('pointerdown', (event) => {
-      if (!event.target.closest('.powered-by-ai')) close();
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') close();
-    });
+
+    if (!window.__fsFooterGlobalBound) {
+      window.__fsFooterGlobalBound = true;
+      const closeAny = () => {
+        const curPop = document.getElementById('ai-models-pop');
+        const curToggle = document.querySelector('.ai-models-toggle');
+        if (!curPop || !curPop.classList.contains('is-open')) return;
+        curPop.classList.remove('is-open');
+        if (curToggle) {
+          curToggle.setAttribute('aria-expanded', 'false');
+          curToggle.textContent = `+${AI_MODELS.length - 1}`;
+        }
+      };
+      document.addEventListener('pointerdown', (event) => {
+        if (!event.target.closest('.powered-by-ai')) closeAny();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeAny();
+      });
+    }
   }
 
   function inject() {
@@ -164,6 +178,8 @@
 
     injectAiInfo();
   }
+
+  window.__fsInitFooterBrand = inject;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', inject);
