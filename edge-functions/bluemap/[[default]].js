@@ -1,8 +1,9 @@
+import { BLUEMAP_INLINE_CSS } from "./_bluemap-css.js";
+
 const ORIGIN = "http://n3-10.yxsjcloud.com:20124";
-const CACHE_NAME = "feemc-bluemap-edge-v2";
+const CACHE_NAME = "feemc-bluemap-edge-v3";
 const ESTIMATED_TEXTURES_BYTES = "30104988";
 
-// Use String.raw so regexes/escapes are never mangled by template literal parsing
 const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
 (function () {
   var CACHE_KEY = "feemc-bluemap-client-v1";
@@ -47,7 +48,6 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
       try { absUrl = new URL(rawUrl, window.location.href).href; } catch (e) {}
       var basePath = absUrl.split("?")[0];
 
-      // 1. textures.json: Browser Cache API + real-time byte download progress
       if (basePath.endsWith("/textures.json")) {
         var cleanUrl = basePath;
         var doNetworkFetch = function () {
@@ -121,7 +121,6 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
         return doNetworkFetch();
       }
 
-      // 2. Terrain tiles: track progress and use 1-hour cache bucket
       if (basePath.indexOf("/tiles/") !== -1) {
         var hourBucket = Math.floor(Date.now() / 3600000);
         var stableUrl = basePath + "?h=" + hourBucket;
@@ -156,6 +155,23 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
 })();
 </script>`;
 
+async function fetchWithRetry(targetUrl, method, headers, attempts = 3) {
+  let lastErr;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(targetUrl, {
+        method,
+        headers,
+        redirect: "follow",
+      });
+      if (res.status < 500 || i === attempts - 1) return res;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error("Upstream fetch failed");
+}
+
 export async function onRequest(context) {
   const { request } = context;
   const url = new URL(request.url);
@@ -168,8 +184,22 @@ export async function onRequest(context) {
   const isLive = /\/live\/(players|markers)\.json$/i.test(subPath);
   const isIndexHtml = subPath === "/index.html";
   const isTextures = /\/textures\.json$/i.test(subPath);
+  const isCss = subPath === "/assets/index-ffb10548.css";
   const isImmutableAsset = /^\/assets\//i.test(subPath) || /^\/lang\//i.test(subPath);
   const isTile = /\/tiles\//i.test(subPath);
+
+  // Serve BlueMap's 19 KB CSS directly from Edge Function bundle with zero origin dependency!
+  if (isCss) {
+    return new Response(request.method === "HEAD" ? null : BLUEMAP_INLINE_CSS, {
+      status: 200,
+      headers: {
+        "content-type": "text/css; charset=utf-8",
+        "cache-control": "public, max-age=86400, s-maxage=86400, immutable",
+        "access-control-allow-origin": "*",
+        "x-feemc-edge-cache": "BUNDLED",
+      },
+    });
+  }
 
   const stripQuery = isTextures || isImmutableAsset || isTile || isIndexHtml || /\/settings\.json$/i.test(subPath);
   const targetUrl = ORIGIN + subPath + (stripQuery ? "" : url.search);
@@ -211,11 +241,12 @@ export async function onRequest(context) {
 
   let upstream;
   try {
-    upstream = await fetch(targetUrl, {
-      method: request.method === "HEAD" ? "GET" : request.method,
-      headers: reqHeaders,
-      redirect: "follow",
-    });
+    upstream = await fetchWithRetry(
+      targetUrl,
+      request.method === "HEAD" ? "GET" : request.method,
+      reqHeaders,
+      isTextures ? 2 : 3
+    );
   } catch (err) {
     return new Response("BlueMap origin unreachable: " + (err && err.message ? err.message : String(err)), {
       status: 502,
@@ -237,7 +268,7 @@ export async function onRequest(context) {
   } else if (isLive) {
     resHeaders.set("cache-control", "public, max-age=5");
   } else if (isIndexHtml) {
-    resHeaders.set("cache-control", "public, max-age=120");
+    resHeaders.set("cache-control", "public, max-age=0, must-revalidate");
   } else if (isImmutableAsset) {
     resHeaders.set("cache-control", "public, max-age=86400, s-maxage=86400, immutable");
   } else {
@@ -246,6 +277,13 @@ export async function onRequest(context) {
 
   if (isIndexHtml && upstream.ok && request.method !== "HEAD") {
     let html = await upstream.text();
+    // Inline BlueMap's 19 KB stylesheet directly into index.html so CSS can NEVER fail, time out, or get blocked!
+    const styleBlock = "<style id=\"feemc-bluemap-css\">\n" + BLUEMAP_INLINE_CSS + "\n</style>";
+    if (html.includes('<link rel="stylesheet" href="./assets/index-ffb10548.css">')) {
+      html = html.replace('<link rel="stylesheet" href="./assets/index-ffb10548.css">', styleBlock);
+    } else if (html.includes("</head>")) {
+      html = html.replace("</head>", styleBlock + "\n</head>");
+    }
     if (html.includes("</head>")) {
       html = html.replace("</head>", INJECTED_BRIDGE_SCRIPT + "\n</head>");
     } else {
