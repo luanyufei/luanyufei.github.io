@@ -1,13 +1,13 @@
-<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Fee MC World 实时地图 | Fee Space</title><meta name="author" content="乱与狒,noonyjufee@gmail.com"><meta name="copyright" content="乱与狒"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="body.is-mc-map-page #page-site-info .fs-unified-hero {     display: flex !important;     flex-wrap: wrap;     align-items: center;     justify-content: space-between;     gap: 0.75rem 1.25rem;   }">
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Fee MC World 实时地图 | Fee Space</title><meta name="author" content="乱与狒,noonyjufee@gmail.com"><meta name="copyright" content="乱与狒"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="body.is-mc-map-page #page-header #page-site-info {     position: relative !important;     z-index: 3 !important;     width: min(calc(100% - 4rem), 1280px) !important;     pointer-events: auto !imp">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Fee MC World 实时地图">
 <meta property="og:url" content="https://luanyufei.cn/mc-map/">
 <meta property="og:site_name" content="Fee Space">
-<meta property="og:description" content="body.is-mc-map-page #page-site-info .fs-unified-hero {     display: flex !important;     flex-wrap: wrap;     align-items: center;     justify-content: space-between;     gap: 0.75rem 1.25rem;   }">
+<meta property="og:description" content="body.is-mc-map-page #page-header #page-site-info {     position: relative !important;     z-index: 3 !important;     width: min(calc(100% - 4rem), 1280px) !important;     pointer-events: auto !imp">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://luanyufei.cn/img/touxiang.webp">
 <meta property="article:published_time" content="2026-12-26T17:20:00.000Z">
-<meta property="article:modified_time" content="2026-12-26T18:38:54.403Z">
+<meta property="article:modified_time" content="2026-12-26T18:41:16.335Z">
 <meta property="article:author" content="乱与狒">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://luanyufei.cn/img/touxiang.webp"><link rel="shortcut icon" href="/img/noon-avatar.webp"><link rel="canonical" href="https://luanyufei.cn/mc-map/"><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="/css/vendor/fontawesome/css/all.min.css"><script>
@@ -219,21 +219,32 @@
   </div>
 </nav><div id="page-site-info"><div class="fs-unified-hero"><h1 class="fs-hero-title">Fee MC World 实时地图</h1></div></div></header><main class="layout" id="content-inner"><div id="page"><div class="container" id="article-container">
 <style>
-  body.is-mc-map-page #page-site-info .fs-unified-hero {
+  body.is-mc-map-page #page-header #page-site-info {
+    position: relative !important;
+    z-index: 3 !important;
+    width: min(calc(100% - 4rem), 1280px) !important;
+    pointer-events: auto !important;
+  }
+  body.is-mc-map-page #page-header #page-site-info .fs-unified-hero {
     display: flex !important;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1.25rem;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.75rem 1.25rem !important;
+    width: 100% !important;
   }
   body.is-mc-map-page #page-site-info .fs-hero-title {
     margin: 0 !important;
   }
   .mc-map-actions {
+    position: relative;
+    z-index: 4;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.45rem;
+    pointer-events: auto;
   }
   .mc-map-actions-fallback {
     display: flex;
@@ -433,7 +444,7 @@
   var iframe = null;
 
   function buildUrl(origin, viewKey) {
-    return origin + "/index.html?v=3" + (VIEW_HASHES[viewKey] || VIEW_HASHES.diorama);
+    return origin + "/index.html?v=4" + (VIEW_HASHES[viewKey] || VIEW_HASHES.diorama);
   }
 
   function setProgress(pct, stage, detail) {
@@ -487,7 +498,7 @@
       if (hasTex && currentPct < 86) {
         setProgress(86, "材质加载完成，正在渲染 3D 地形…", "");
       }
-      if (hasCanvas && txt.indexOf("Loading") === -1 && (hasTex || tileCount >= 2)) {
+      if (hasCanvas && txt.indexOf("Loading") === -1 && hasTex && tileCount >= 3) {
         setProgress(100, "地图加载完成", "");
       }
     } catch (e) {}
