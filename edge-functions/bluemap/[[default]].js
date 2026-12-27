@@ -1,7 +1,8 @@
 import { BLUEMAP_INLINE_CSS } from "./_bluemap-css.js";
 
 const ORIGIN = "http://n3-10.yxsjcloud.com:20124";
-const CACHE_NAME = "feemc-bluemap-edge-v8";
+const CACHE_NAME = "feemc-bluemap-edge-v9";
+const MAX_JS_GZIP_RAW_BYTES = 1258291; // 1.2 MB raw (~65 KB gzipped): fast in V8 (<150ms) and avoids CPU timeout on 3-8 MB tiles
 const ESTIMATED_TEXTURES_RAW_BYTES = "28677897";
 
 const INLINE_CSS_STATIC = BLUEMAP_INLINE_CSS.replace(
@@ -12,7 +13,7 @@ const INLINE_CSS_STATIC = BLUEMAP_INLINE_CSS.replace(
 const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
 (function () {
   var TEX_CACHE_KEY = "feemc-bluemap-client-v2";
-  var TILE_CACHE_PREFIX = "feemc-bluemap-tiles-v4-";
+  var TILE_CACHE_PREFIX = "feemc-bluemap-tiles-v5-";
   var STATIC_TEX_GZ = "/bluemap-assets/textures.json.gz";
   var TEX_TTL_MS = 7 * 24 * 60 * 60 * 1000;
   var origFetch = window.fetch ? window.fetch.bind(window) : null;
@@ -35,6 +36,7 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
           k === "feemc-bluemap-client-v1" ||
           k.indexOf("feemc-bluemap-tiles-v2-") === 0 ||
           k.indexOf("feemc-bluemap-tiles-v3-") === 0 ||
+          k.indexOf("feemc-bluemap-tiles-v4-") === 0 ||
           (k.indexOf(TILE_CACHE_PREFIX) === 0 && k !== activeTileCacheName)
         ) {
           caches.delete(k).catch(function () {});
@@ -205,10 +207,10 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
         return fetchStaticCdnGz();
       }
 
-      // 2. Hires .prbm & tiles: Browser Cache API (hourly bucket) -> EdgeOne edge-cached Brotli/Gzip
+      // 2. Hires .prbm & tiles: Browser Cache API (hourly bucket) -> EdgeOne hybrid gzip/Brotli proxy
       if (basePath.indexOf("/tiles/") !== -1) {
         var hourBucket = Math.floor(Date.now() / 3600000);
-        var stableUrl = basePath + "?h=" + hourBucket + "&v=8";
+        var stableUrl = basePath + "?h=" + hourBucket + "&v=9";
 
         var onTileDone = function (res) {
           if (!readySent) {
@@ -293,6 +295,39 @@ ${INJECTED_BRIDGE_SCRIPT}
 </body>
 </html>`;
 
+function isGzipBytes(buf) {
+  const u8 = new Uint8Array(buf);
+  return u8.length >= 2 && u8[0] === 0x1f && u8[1] === 0x8b;
+}
+
+async function gzipBuffer(buf) {
+  if (typeof CompressionStream !== "function") return null;
+  try {
+    const cs = new CompressionStream("gzip");
+    const outPromise = new Response(cs.readable).arrayBuffer();
+    const writer = cs.writable.getWriter();
+    writer.write(new Uint8Array(buf)).catch(() => {});
+    writer.close().catch(() => {});
+    return await outPromise;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function gunzipBuffer(buf) {
+  if (typeof DecompressionStream !== "function") return null;
+  try {
+    const ds = new DecompressionStream("gzip");
+    const outPromise = new Response(ds.readable).arrayBuffer();
+    const writer = ds.writable.getWriter();
+    writer.write(new Uint8Array(buf)).catch(() => {});
+    writer.close().catch(() => {});
+    return await outPromise;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function fetchWithRetry(targetUrl, method, headers, attempts = 3) {
   let lastErr;
   for (let i = 0; i < attempts; i++) {
@@ -336,9 +371,10 @@ async function handleRequest(context) {
   const isLive = /\/live\/(players|markers)\.json$/i.test(subPath);
   const isTextures = /\/textures\.json$/i.test(subPath);
   const isPrbm = /\.prbm$/i.test(subPath);
+  const isPng = /\.png$/i.test(subPath);
+  const isJsonOrConf = /\.(json|conf)$/i.test(subPath) && !isLive && !isTextures;
   const isImmutableAsset = /^\/assets\//i.test(subPath) || /^\/lang\//i.test(subPath);
   const isTile = /\/tiles\//i.test(subPath);
-  const isSettings = /\/settings\.json$/i.test(subPath);
 
   if (isIndexHtml) {
     return new Response(isHead ? null : STATIC_INDEX_HTML, {
@@ -347,7 +383,7 @@ async function handleRequest(context) {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "public, max-age=300, s-maxage=300",
         "access-control-allow-origin": "*",
-        "x-feemc-proxy": "v8-bundled",
+        "x-feemc-proxy": "v9-bundled",
       },
     });
   }
@@ -359,7 +395,7 @@ async function handleRequest(context) {
         "content-type": "text/css; charset=utf-8",
         "cache-control": "public, max-age=86400, s-maxage=86400, immutable",
         "access-control-allow-origin": "*",
-        "x-feemc-proxy": "v8-bundled",
+        "x-feemc-proxy": "v9-bundled",
       },
     });
   }
@@ -374,15 +410,21 @@ async function handleRequest(context) {
     return Response.redirect(url.origin + "/bluemap-assets/app.v7.js", 301);
   }
 
-  const stripQuery = isTextures || isImmutableAsset || isTile || isSettings;
+  const acceptsGzip = (request.headers.get("accept-encoding") || "").toLowerCase().includes("gzip");
+  const isCompressible = isPrbm || isJsonOrConf;
+  const useEdgeCache = (request.method === "GET" || isHead) && !isLive && !isTextures;
+
+  const stripQuery = isTextures || isImmutableAsset || isTile || isJsonOrConf;
   const targetUrl = ORIGIN + subPath + (stripQuery ? "" : url.search);
 
-  // Edge node cache (with Content-Type: text/plain on .prbm so BOTH MISS and HIT get EdgeOne's native C++ Brotli/Gzip!)
-  const useEdgeCache = (request.method === "GET" || isHead) && !isLive && !isTextures;
   const hourBucket = Math.floor(Date.now() / 3600000);
   const cacheKeyUrl = isImmutableAsset
-    ? `${url.origin}/bluemap${subPath}?v=e8`
-    : `${url.origin}/bluemap${subPath}?h=${hourBucket}&v=e8`;
+    ? `${url.origin}/bluemap${subPath}?v=e9`
+    : `${url.origin}/bluemap${subPath}?h=${hourBucket}&v=e9`;
+
+  const cacheControl = isImmutableAsset
+    ? "public, max-age=86400, s-maxage=86400, immutable"
+    : "public, max-age=3600, s-maxage=3600";
 
   let edgeCache = null;
   let cacheReq = null;
@@ -394,21 +436,38 @@ async function handleRequest(context) {
       });
       const cached = await edgeCache.match(cacheReq);
       if (cached) {
-        const hitHeaders = new Headers(cached.headers);
-        hitHeaders.delete("content-encoding");
-        hitHeaders.delete("content-length");
-        hitHeaders.delete("transfer-encoding");
-        hitHeaders.set("access-control-allow-origin", "*");
-        hitHeaders.set("vary", "Accept-Encoding");
-        hitHeaders.set("x-feemc-proxy", "v8-edge-hit");
-        if (isPrbm && cached.status === 200) {
-          hitHeaders.set("content-type", "text/plain");
+        if (cached.status === 404 || cached.status === 204) {
+          return new Response(null, {
+            status: cached.status,
+            headers: {
+              "cache-control": "public, max-age=600, s-maxage=600",
+              "access-control-allow-origin": "*",
+              "x-feemc-proxy": "v9-hit-404",
+            },
+          });
         }
-        return new Response(isHead ? null : cached.body, {
-          status: cached.status,
-          statusText: cached.statusText,
-          headers: hitHeaders,
+        const buf = await cached.arrayBuffer();
+        const origCt = cached.headers.get("x-feemc-orig-ct") || cached.headers.get("content-type") || "application/octet-stream";
+        const bufIsGz = isGzipBytes(buf);
+        const h = new Headers({
+          "content-type": origCt,
+          "cache-control": cacheControl,
+          "access-control-allow-origin": "*",
+          "vary": "Accept-Encoding",
+          "x-feemc-proxy": bufIsGz ? "v9-hit-gz" : "v9-hit-raw",
         });
+        if (bufIsGz && acceptsGzip) {
+          h.set("content-encoding", "gzip");
+          h.set("content-length", String(buf.byteLength));
+          return new Response(isHead ? null : buf, { status: 200, headers: h });
+        }
+        if (bufIsGz && !acceptsGzip) {
+          const plain = (await gunzipBuffer(buf)) || buf;
+          h.set("content-length", String(plain.byteLength));
+          return new Response(isHead ? null : plain, { status: 200, headers: h });
+        }
+        h.set("content-length", String(buf.byteLength));
+        return new Response(isHead ? null : buf, { status: 200, headers: h });
       }
     } catch (e) {
       edgeCache = null;
@@ -436,61 +495,132 @@ async function handleRequest(context) {
     });
   }
 
+  if (upstream.status === 404 || upstream.status === 204) {
+    if (edgeCache && cacheReq && (isTile || isImmutableAsset)) {
+      try {
+        const emptyRes = new Response(null, {
+          status: upstream.status,
+          headers: {
+            "cache-control": "public, max-age=600, s-maxage=600",
+            "access-control-allow-origin": "*",
+          },
+        });
+        const p = edgeCache.put(cacheReq, emptyRes).catch(() => {});
+        if (typeof context.waitUntil === "function") context.waitUntil(p);
+      } catch (e) {}
+    }
+    return new Response(null, {
+      status: upstream.status,
+      headers: {
+        "cache-control": isLive ? "public, max-age=5" : "public, max-age=600, s-maxage=600",
+        "access-control-allow-origin": "*",
+        "x-feemc-proxy": "v9-miss-404",
+      },
+    });
+  }
+
+  // Hybrid path for .prbm / JSON / conf:
+  // - <= 1.2 MB raw (~85% of hires tiles + all settings/lang): pre-gzip in <150ms & cache compact ~30-65 KB bytes in edgeCache!
+  // - > 1.2 MB raw (rare giant 2-8 MB mountain tiles): bypass JS CompressionStream & edgeCache, return text/plain for EdgeOne native C++ Brotli (~18x smaller, zero V8 CPU timeout)!
+  if (useEdgeCache && upstream.ok && isCompressible) {
+    const origCt = upstream.headers.get("content-type") || (isPrbm ? "application/octet-stream" : "application/json; charset=utf-8");
+    const rawBuf = await upstream.arrayBuffer();
+    const rawIsGz = isGzipBytes(rawBuf);
+
+    if (rawIsGz || rawBuf.byteLength <= MAX_JS_GZIP_RAW_BYTES) {
+      const gzBuf = rawIsGz ? rawBuf : await gzipBuffer(rawBuf);
+      if (gzBuf && edgeCache && cacheReq) {
+        try {
+          const storeHeaders = new Headers({
+            "content-type": "application/octet-stream",
+            "x-feemc-orig-ct": origCt,
+            "cache-control": cacheControl,
+            "access-control-allow-origin": "*",
+          });
+          const p = edgeCache.put(cacheReq, new Response(gzBuf.slice(0), { status: 200, headers: storeHeaders })).catch(() => {});
+          if (typeof context.waitUntil === "function") context.waitUntil(p);
+        } catch (e) {}
+      }
+      if (gzBuf && acceptsGzip) {
+        return new Response(isHead ? null : gzBuf, {
+          status: 200,
+          headers: {
+            "content-type": origCt,
+            "content-encoding": "gzip",
+            "content-length": String(gzBuf.byteLength),
+            "cache-control": cacheControl,
+            "access-control-allow-origin": "*",
+            "vary": "Accept-Encoding",
+            "x-feemc-proxy": rawIsGz ? "v9-miss-pass" : "v9-miss-gz",
+          },
+        });
+      }
+    }
+
+    // Large tile (>1.2 MB raw): serve with text/plain (no content-length) so EdgeOne native C++ compresses with Brotli/Gzip!
+    return new Response(isHead ? null : rawBuf, {
+      status: 200,
+      headers: {
+        "content-type": isPrbm ? "text/plain" : origCt,
+        "cache-control": cacheControl,
+        "access-control-allow-origin": "*",
+        "vary": "Accept-Encoding",
+        "x-feemc-proxy": "v9-miss-big-br",
+      },
+    });
+  }
+
+  // Buffered edge-cached path for lowres .png tiles & small assets
+  if (useEdgeCache && upstream.ok && (isPng || isImmutableAsset)) {
+    const origCt = upstream.headers.get("content-type") || (isPng ? "image/png" : "application/octet-stream");
+    const buf = await upstream.arrayBuffer();
+    if (edgeCache && cacheReq) {
+      try {
+        const storeHeaders = new Headers({
+          "content-type": origCt,
+          "x-feemc-orig-ct": origCt,
+          "cache-control": cacheControl,
+          "access-control-allow-origin": "*",
+        });
+        const p = edgeCache.put(cacheReq, new Response(buf.slice(0), { status: 200, headers: storeHeaders })).catch(() => {});
+        if (typeof context.waitUntil === "function") context.waitUntil(p);
+      } catch (e) {}
+    }
+    return new Response(isHead ? null : buf, {
+      status: 200,
+      headers: {
+        "content-type": origCt,
+        "content-length": String(buf.byteLength),
+        "cache-control": cacheControl,
+        "access-control-allow-origin": "*",
+        "vary": "Accept-Encoding",
+        "x-feemc-proxy": "v9-miss-raw",
+      },
+    });
+  }
+
   const resHeaders = new Headers(upstream.headers);
   resHeaders.delete("content-encoding");
   resHeaders.delete("content-length");
   resHeaders.delete("transfer-encoding");
   resHeaders.delete("x-frame-options");
   resHeaders.set("access-control-allow-origin", "*");
-  resHeaders.set("vary", "Accept-Encoding");
-  resHeaders.set("x-feemc-proxy", "v8-edge-miss");
-
-  // text/plain triggers EdgeOne's native C++ Brotli/Gzip compression (~18x smaller) on BOTH MISS and HIT!
-  if (isPrbm && upstream.ok) {
-    resHeaders.set("content-type", "text/plain");
-  }
-
-  if (upstream.status === 404 || upstream.status === 204) {
-    resHeaders.set("cache-control", isLive ? "public, max-age=5" : "public, max-age=600, s-maxage=600");
-    const emptyRes = new Response(null, {
-      status: upstream.status,
-      statusText: upstream.statusText,
-      headers: resHeaders,
-    });
-    if (edgeCache && cacheReq && (isTile || isImmutableAsset)) {
-      try {
-        const p = edgeCache.put(cacheReq, emptyRes.clone()).catch(() => {});
-        if (typeof context.waitUntil === "function") context.waitUntil(p);
-      } catch (e) {}
-    }
-    return emptyRes;
-  }
+  resHeaders.set("x-feemc-proxy", "v9-bypass");
 
   if (isTextures) {
     resHeaders.set("x-estimated-bytes", ESTIMATED_TEXTURES_RAW_BYTES);
     resHeaders.set("cache-control", "public, max-age=86400, s-maxage=86400");
   } else if (isLive) {
     resHeaders.set("cache-control", "public, max-age=5");
-  } else if (isImmutableAsset) {
-    resHeaders.set("cache-control", "public, max-age=86400, s-maxage=86400, immutable");
   } else {
-    resHeaders.set("cache-control", "public, max-age=3600, s-maxage=3600");
+    resHeaders.set("cache-control", cacheControl);
   }
 
-  const response = new Response(isHead ? null : upstream.body, {
+  return new Response(isHead ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: resHeaders,
   });
-
-  if (edgeCache && cacheReq && upstream.status === 200) {
-    try {
-      const p = edgeCache.put(cacheReq, response.clone()).catch(() => {});
-      if (typeof context.waitUntil === "function") context.waitUntil(p);
-    } catch (e) {}
-  }
-
-  return response;
 }
 
 export default onRequest;

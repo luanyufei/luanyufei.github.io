@@ -1602,14 +1602,17 @@
 
     const isHttpsPage = window.location.protocol === 'https:';
     const embedOrigin = isHttpsPage ? MAP_HTTPS_ORIGIN.replace(/\/+$/, '') : MAP_DIRECT_HTTP;
-    const externalOrigin = embedOrigin;
+    const externalOrigin = MAP_DIRECT_HTTP;
     let currentView = 'diorama';
     let currentPct = 5;
     let isReady = false;
     let iframe = null;
 
     const buildUrl = (origin, viewKey) =>
-      `${origin}/index.html?v=7${VIEW_HASHES[viewKey] || VIEW_HASHES.diorama}`;
+      `${origin}/index.html?v=8${VIEW_HASHES[viewKey] || VIEW_HASHES.diorama}`;
+
+    const buildExternalUrl = (viewKey) =>
+      `${externalOrigin}/${VIEW_HASHES[viewKey] || VIEW_HASHES.diorama}`;
 
     const setProgress = (pct, stage, detail) => {
       const clamped = Math.max(currentPct, Math.min(100, Math.round(pct)));
@@ -1625,7 +1628,7 @@
     };
 
     const updateExternalLink = () => {
-      if (extLink) extLink.href = buildUrl(externalOrigin, currentView);
+      if (extLink) extLink.href = buildExternalUrl(currentView);
     };
 
     const signal = pageAbort.signal;
