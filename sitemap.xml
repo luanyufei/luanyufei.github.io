@@ -212,6 +212,34 @@
   </url>
   
   <url>
+    <loc>https://luanyufei.cn/tags/Linux/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://luanyufei.cn/tags/Ubuntu/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://luanyufei.cn/tags/Parallels/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://luanyufei.cn/tags/%E6%A1%8C%E9%9D%A2%E7%BE%8E%E5%8C%96/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
     <loc>https://luanyufei.cn/tags/Shadowrocket/</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
@@ -262,34 +290,6 @@
   
   <url>
     <loc>https://luanyufei.cn/tags/%E7%94%B5%E5%AD%90%E6%89%AB%E7%9B%B2/</loc>
-    <lastmod>2026-12-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://luanyufei.cn/tags/Linux/</loc>
-    <lastmod>2026-12-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://luanyufei.cn/tags/Ubuntu/</loc>
-    <lastmod>2026-12-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://luanyufei.cn/tags/Parallels/</loc>
-    <lastmod>2026-12-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://luanyufei.cn/tags/%E6%A1%8C%E9%9D%A2%E7%BE%8E%E5%8C%96/</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
