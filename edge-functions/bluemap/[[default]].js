@@ -557,8 +557,14 @@ async function handleRequest(context) {
       }
     }
 
-    // Large tile (>1.2 MB raw): serve with text/plain (no content-length) so EdgeOne native C++ compresses with Brotli/Gzip!
-    return new Response(isHead ? null : rawBuf, {
+    // Large tile (>1.2 MB raw): stream via ReadableStream (no Content-Length) + text/plain so EdgeOne native C++ compresses with Brotli/Gzip (~18x smaller)!
+    const stream = isHead ? null : new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(rawBuf));
+        controller.close();
+      },
+    });
+    return new Response(stream, {
       status: 200,
       headers: {
         "content-type": isPrbm ? "text/plain" : origCt,
