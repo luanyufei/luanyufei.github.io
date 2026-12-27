@@ -1,6 +1,7 @@
 import { BLUEMAP_INLINE_CSS } from "./_bluemap-css.js";
 
 const ORIGIN = "http://n3-10.yxsjcloud.com:20124";
+const CACHE_NAME = "feemc-bluemap-edge-v8";
 const ESTIMATED_TEXTURES_RAW_BYTES = "28677897";
 
 const INLINE_CSS_STATIC = BLUEMAP_INLINE_CSS.replace(
@@ -11,7 +12,7 @@ const INLINE_CSS_STATIC = BLUEMAP_INLINE_CSS.replace(
 const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
 (function () {
   var TEX_CACHE_KEY = "feemc-bluemap-client-v2";
-  var TILE_CACHE_PREFIX = "feemc-bluemap-tiles-v3-";
+  var TILE_CACHE_PREFIX = "feemc-bluemap-tiles-v4-";
   var STATIC_TEX_GZ = "/bluemap-assets/textures.json.gz";
   var TEX_TTL_MS = 7 * 24 * 60 * 60 * 1000;
   var origFetch = window.fetch ? window.fetch.bind(window) : null;
@@ -26,7 +27,6 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
     ? caches.open(activeTileCacheName).catch(function () { return null; })
     : Promise.resolve(null);
 
-  // Clean up stale hourly tile caches & legacy caches in background
   if ("caches" in window && caches.keys) {
     caches.keys().then(function (keys) {
       for (var i = 0; i < keys.length; i++) {
@@ -34,6 +34,7 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
         if (
           k === "feemc-bluemap-client-v1" ||
           k.indexOf("feemc-bluemap-tiles-v2-") === 0 ||
+          k.indexOf("feemc-bluemap-tiles-v3-") === 0 ||
           (k.indexOf(TILE_CACHE_PREFIX) === 0 && k !== activeTileCacheName)
         ) {
           caches.delete(k).catch(function () {});
@@ -204,10 +205,10 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
         return fetchStaticCdnGz();
       }
 
-      // 2. Hires .prbm & tiles: Browser Cache API (hourly bucket) -> EdgeOne native CDN (Brotli/Gzip)
+      // 2. Hires .prbm & tiles: Browser Cache API (hourly bucket) -> EdgeOne edge-cached Brotli/Gzip
       if (basePath.indexOf("/tiles/") !== -1) {
         var hourBucket = Math.floor(Date.now() / 3600000);
-        var stableUrl = basePath + "?h=" + hourBucket + "&v=7";
+        var stableUrl = basePath + "?h=" + hourBucket + "&v=8";
 
         var onTileDone = function (res) {
           if (!readySent) {
@@ -220,8 +221,17 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
           return res;
         };
 
-        var fetchAndCacheTile = function (cache) {
+        var fetchTileOnce = function () {
           return origFetch(stableUrl, { credentials: "same-origin" }).then(function (res) {
+            if (res.status >= 500) {
+              return origFetch(stableUrl, { credentials: "same-origin" });
+            }
+            return res;
+          });
+        };
+
+        var fetchAndCacheTile = function (cache) {
+          return fetchTileOnce().then(function (res) {
             if (cache && (res.status === 200 || res.status === 404 || res.status === 204)) {
               try {
                 cache.put(stableUrl, res.clone()).catch(function () {});
@@ -274,7 +284,7 @@ const STATIC_INDEX_HTML = `<!DOCTYPE html>
 ${INLINE_CSS_STATIC}
   </style>
 ${INJECTED_BRIDGE_SCRIPT}
-  <script type="module" crossorigin src="/bluemap-assets/app.v6.js"></script>
+  <script type="module" crossorigin src="/bluemap-assets/app.v7.js"></script>
 </head>
 <body>
   <noscript><strong>请启用 JavaScript 以查看 Fee MC World 3D 互动地图。</strong></noscript>
@@ -330,7 +340,6 @@ async function handleRequest(context) {
   const isTile = /\/tiles\//i.test(subPath);
   const isSettings = /\/settings\.json$/i.test(subPath);
 
-  // 1. Instant zero-origin HTML shell & CSS
   if (isIndexHtml) {
     return new Response(isHead ? null : STATIC_INDEX_HTML, {
       status: 200,
@@ -338,7 +347,7 @@ async function handleRequest(context) {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "public, max-age=300, s-maxage=300",
         "access-control-allow-origin": "*",
-        "x-feemc-proxy": "v7-bundled",
+        "x-feemc-proxy": "v8-bundled",
       },
     });
   }
@@ -350,7 +359,7 @@ async function handleRequest(context) {
         "content-type": "text/css; charset=utf-8",
         "cache-control": "public, max-age=86400, s-maxage=86400, immutable",
         "access-control-allow-origin": "*",
-        "x-feemc-proxy": "v7-bundled",
+        "x-feemc-proxy": "v8-bundled",
       },
     });
   }
@@ -362,13 +371,49 @@ async function handleRequest(context) {
     return Response.redirect(url.origin + "/bluemap-assets/favicon-8768b872.png", 301);
   }
   if (subPath === "/assets/index-b72fc5a8.js") {
-    return Response.redirect(url.origin + "/bluemap-assets/app.v6.js", 301);
+    return Response.redirect(url.origin + "/bluemap-assets/app.v7.js", 301);
   }
 
-  // 2. Zero-CPU streaming proxy backed by EdgeOne's NATIVE CDN site cache + NATIVE C++ Smart Compression!
-  //    (Avoids EdgeOne's caches.open() stream stalls AND avoids slow JS CompressionStream CPU timeouts!)
   const stripQuery = isTextures || isImmutableAsset || isTile || isSettings;
   const targetUrl = ORIGIN + subPath + (stripQuery ? "" : url.search);
+
+  // Edge node cache (with Content-Type: text/plain on .prbm so BOTH MISS and HIT get EdgeOne's native C++ Brotli/Gzip!)
+  const useEdgeCache = (request.method === "GET" || isHead) && !isLive && !isTextures;
+  const hourBucket = Math.floor(Date.now() / 3600000);
+  const cacheKeyUrl = isImmutableAsset
+    ? `${url.origin}/bluemap${subPath}?v=e8`
+    : `${url.origin}/bluemap${subPath}?h=${hourBucket}&v=e8`;
+
+  let edgeCache = null;
+  let cacheReq = null;
+  if (useEdgeCache && typeof caches !== "undefined" && caches.open) {
+    try {
+      edgeCache = await caches.open(CACHE_NAME);
+      cacheReq = new Request(cacheKeyUrl, {
+        eo: { cacheKey: cacheKeyUrl },
+      });
+      const cached = await edgeCache.match(cacheReq);
+      if (cached) {
+        const hitHeaders = new Headers(cached.headers);
+        hitHeaders.delete("content-encoding");
+        hitHeaders.delete("content-length");
+        hitHeaders.delete("transfer-encoding");
+        hitHeaders.set("access-control-allow-origin", "*");
+        hitHeaders.set("vary", "Accept-Encoding");
+        hitHeaders.set("x-feemc-proxy", "v8-edge-hit");
+        if (isPrbm && cached.status === 200) {
+          hitHeaders.set("content-type", "text/plain");
+        }
+        return new Response(isHead ? null : cached.body, {
+          status: cached.status,
+          statusText: cached.statusText,
+          headers: hitHeaders,
+        });
+      }
+    } catch (e) {
+      edgeCache = null;
+    }
+  }
 
   const reqHeaders = new Headers();
   for (const name of ["accept", "if-modified-since", "if-none-match"]) {
@@ -398,22 +443,27 @@ async function handleRequest(context) {
   resHeaders.delete("x-frame-options");
   resHeaders.set("access-control-allow-origin", "*");
   resHeaders.set("vary", "Accept-Encoding");
-  resHeaders.set("x-feemc-proxy", "v7-native-cdn");
+  resHeaders.set("x-feemc-proxy", "v8-edge-miss");
 
-  // CRITICAL: BlueMap's FileLoader reads .prbm via response.arrayBuffer() (Content-Type agnostic).
-  // EdgeOne CDN never auto-compresses application/octet-stream (causing 18x bloat: 50KB -> 925KB!),
-  // whereas text/plain triggers EdgeOne's native C++ Gzip/Brotli compression at wire speed!
+  // text/plain triggers EdgeOne's native C++ Brotli/Gzip compression (~18x smaller) on BOTH MISS and HIT!
   if (isPrbm && upstream.ok) {
     resHeaders.set("content-type", "text/plain");
   }
 
   if (upstream.status === 404 || upstream.status === 204) {
     resHeaders.set("cache-control", isLive ? "public, max-age=5" : "public, max-age=600, s-maxage=600");
-    return new Response(null, {
+    const emptyRes = new Response(null, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: resHeaders,
     });
+    if (edgeCache && cacheReq && (isTile || isImmutableAsset)) {
+      try {
+        const p = edgeCache.put(cacheReq, emptyRes.clone()).catch(() => {});
+        if (typeof context.waitUntil === "function") context.waitUntil(p);
+      } catch (e) {}
+    }
+    return emptyRes;
   }
 
   if (isTextures) {
@@ -427,11 +477,20 @@ async function handleRequest(context) {
     resHeaders.set("cache-control", "public, max-age=3600, s-maxage=3600");
   }
 
-  return new Response(isHead ? null : upstream.body, {
+  const response = new Response(isHead ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: resHeaders,
   });
+
+  if (edgeCache && cacheReq && upstream.status === 200) {
+    try {
+      const p = edgeCache.put(cacheReq, response.clone()).catch(() => {});
+      if (typeof context.waitUntil === "function") context.waitUntil(p);
+    } catch (e) {}
+  }
+
+  return response;
 }
 
 export default onRequest;

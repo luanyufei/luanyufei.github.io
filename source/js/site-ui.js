@@ -1609,7 +1609,7 @@
     let iframe = null;
 
     const buildUrl = (origin, viewKey) =>
-      `${origin}/index.html?v=6${VIEW_HASHES[viewKey] || VIEW_HASHES.diorama}`;
+      `${origin}/index.html?v=7${VIEW_HASHES[viewKey] || VIEW_HASHES.diorama}`;
 
     const setProgress = (pct, stage, detail) => {
       const clamped = Math.max(currentPct, Math.min(100, Math.round(pct)));
