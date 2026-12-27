@@ -1,7 +1,7 @@
 import { BLUEMAP_INLINE_CSS } from "./_bluemap-css.js";
 
 const ORIGIN = "http://n3-10.yxsjcloud.com:20124";
-const CACHE_NAME = "feemc-bluemap-edge-v4";
+const CACHE_NAME = "feemc-bluemap-edge-v5";
 const ESTIMATED_TEXTURES_GZ_BYTES = "11588920";
 const ESTIMATED_TEXTURES_RAW_BYTES = "28677897";
 
@@ -285,15 +285,31 @@ function isGzipBytes(buf) {
 }
 
 async function gzipBuffer(buf) {
-  const cs = new CompressionStream("gzip");
-  const stream = new Blob([buf]).stream().pipeThrough(cs);
-  return await new Response(stream).arrayBuffer();
+  if (typeof CompressionStream !== "function") return null;
+  try {
+    const cs = new CompressionStream("gzip");
+    const outPromise = new Response(cs.readable).arrayBuffer();
+    const writer = cs.writable.getWriter();
+    writer.write(new Uint8Array(buf)).catch(() => {});
+    writer.close().catch(() => {});
+    return await outPromise;
+  } catch (e) {
+    return { __err: e && e.message ? e.message : String(e) };
+  }
 }
 
 async function gunzipBuffer(buf) {
-  const ds = new DecompressionStream("gzip");
-  const stream = new Blob([buf]).stream().pipeThrough(ds);
-  return await new Response(stream).arrayBuffer();
+  if (typeof DecompressionStream !== "function") return null;
+  try {
+    const ds = new DecompressionStream("gzip");
+    const outPromise = new Response(ds.readable).arrayBuffer();
+    const writer = ds.writable.getWriter();
+    writer.write(new Uint8Array(buf)).catch(() => {});
+    writer.close().catch(() => {});
+    return await outPromise;
+  } catch (e) {
+    return null;
+  }
 }
 
 async function fetchWithRetry(targetUrl, method, headers, attempts = 3) {
@@ -313,7 +329,7 @@ async function fetchWithRetry(targetUrl, method, headers, attempts = 3) {
   throw lastErr || new Error("Upstream fetch failed");
 }
 
-function buildBinaryResponse(buf, status, contentType, cacheControl, isGzipped, cacheStatus, gzTag, isHead) {
+function buildBinaryResponse(buf, status, contentType, cacheControl, isGzipped, cacheStatus, gzTag, isHead, gzErr) {
   const headers = new Headers({
     "content-type": contentType,
     "cache-control": cacheControl,
@@ -322,12 +338,24 @@ function buildBinaryResponse(buf, status, contentType, cacheControl, isGzipped, 
     "x-feemc-edge-cache": cacheStatus,
   });
   if (gzTag) headers.set("x-feemc-gz", gzTag);
+  if (gzErr) headers.set("x-feemc-gz-err", String(gzErr).slice(0, 120));
   if (isGzipped) headers.set("content-encoding", "gzip");
   if (buf) headers.set("content-length", String(buf.byteLength));
   return new Response(isHead ? null : buf, { status, headers });
 }
 
 export async function onRequest(context) {
+  try {
+    return await handleRequest(context);
+  } catch (err) {
+    return new Response("EdgeOne bluemap error: " + (err && err.stack ? err.stack : String(err)), {
+      status: 500,
+      headers: { "content-type": "text/plain; charset=utf-8", "access-control-allow-origin": "*" },
+    });
+  }
+}
+
+async function handleRequest(context) {
   const { request } = context;
   const url = new URL(request.url);
   const isHead = request.method === "HEAD";
@@ -384,7 +412,7 @@ export async function onRequest(context) {
   }
 
   const acceptsGzip = (request.headers.get("accept-encoding") || "").toLowerCase().includes("gzip");
-  const shouldStoreGzip = (isPrbm || isJsonOrConf) && typeof CompressionStream === "function";
+  const shouldStoreGzip = isPrbm || isJsonOrConf;
   const useEdgeCache = (request.method === "GET" || isHead) && !isLive && !isTextures;
 
   const stripQuery = isTextures || isImmutableAsset || isTile || isJsonOrConf;
@@ -429,10 +457,16 @@ export async function onRequest(context) {
             if (bufIsGz) {
               return buildBinaryResponse(buf, cached.status, origCt, cacheControl, true, "HIT", "hit-gz", isHead);
             }
-            const gzBuf = await gzipBuffer(buf);
-            return buildBinaryResponse(gzBuf, cached.status, origCt, cacheControl, true, "HIT", "hit-regz", isHead);
+            const gzRes = await gzipBuffer(buf);
+            if (gzRes && gzRes instanceof ArrayBuffer) {
+              return buildBinaryResponse(gzRes, cached.status, origCt, cacheControl, true, "HIT", "hit-regz", isHead);
+            }
+            // Fallback: let EdgeOne platform smart-compress text/plain (fetch().arrayBuffer() ignores Content-Type)
+            const fallbackCt = isPrbm ? "text/plain" : origCt;
+            const errMsg = gzRes && gzRes.__err ? gzRes.__err : "no-cs";
+            return buildBinaryResponse(buf, cached.status, fallbackCt, cacheControl, false, "HIT", "hit-platform-gz", isHead, errMsg);
           } else {
-            const plainBuf = bufIsGz && typeof DecompressionStream === "function" ? await gunzipBuffer(buf) : buf;
+            const plainBuf = bufIsGz ? (await gunzipBuffer(buf)) || buf : buf;
             return buildBinaryResponse(plainBuf, cached.status, origCt, cacheControl, false, "HIT", "hit-plain", isHead);
           }
         }
@@ -496,10 +530,25 @@ export async function onRequest(context) {
     const origCt = upstream.headers.get("content-type") || (isPrbm ? "application/octet-stream" : "application/json; charset=utf-8");
     const rawBuf = await upstream.arrayBuffer();
     const rawIsGz = isGzipBytes(rawBuf);
-    const gzBuf = rawIsGz ? rawBuf : await gzipBuffer(rawBuf);
-    const gzTag = rawIsGz ? "miss-pass" : "miss-cs";
+    let gzBuf = null;
+    let gzErr = "";
+    let gzTag = "";
 
-    // Store opaque gzipped bytes in edgeCache WITHOUT content-encoding so EdgeOne cache NEVER decompresses it!
+    if (rawIsGz) {
+      gzBuf = rawBuf;
+      gzTag = "miss-pass";
+    } else {
+      const gzRes = await gzipBuffer(rawBuf);
+      if (gzRes && gzRes instanceof ArrayBuffer) {
+        gzBuf = gzRes;
+        gzTag = "miss-cs";
+      } else {
+        gzErr = gzRes && gzRes.__err ? gzRes.__err : "no-cs";
+        gzTag = "miss-platform-gz";
+      }
+    }
+
+    const toStore = gzBuf || rawBuf;
     if (edgeCache && cacheReq) {
       try {
         const storeHeaders = new Headers({
@@ -508,15 +557,20 @@ export async function onRequest(context) {
           "cache-control": cacheControl,
           "access-control-allow-origin": "*",
         });
-        const p = edgeCache.put(cacheReq, new Response(gzBuf.slice(0), { status: 200, headers: storeHeaders })).catch(() => {});
+        const p = edgeCache.put(cacheReq, new Response(toStore.slice(0), { status: 200, headers: storeHeaders })).catch(() => {});
         if (typeof context.waitUntil === "function") context.waitUntil(p);
       } catch (e) {}
     }
 
-    if (acceptsGzip) {
+    if (acceptsGzip && gzBuf) {
       return buildBinaryResponse(gzBuf, 200, origCt, cacheControl, true, "MISS", gzTag, isHead);
     }
-    const plainBuf = rawIsGz && typeof DecompressionStream === "function" ? await gunzipBuffer(rawBuf) : rawBuf;
+    if (acceptsGzip && !gzBuf) {
+      // EdgeOne platform auto-gzips/brotlis text/plain & application/json at native C++ speed!
+      const fallbackCt = isPrbm ? "text/plain" : origCt;
+      return buildBinaryResponse(rawBuf, 200, fallbackCt, cacheControl, false, "MISS", gzTag, isHead, gzErr);
+    }
+    const plainBuf = rawIsGz ? (await gunzipBuffer(rawBuf)) || rawBuf : rawBuf;
     return buildBinaryResponse(plainBuf, 200, origCt, cacheControl, false, "MISS", "miss-plain", isHead);
   }
 
