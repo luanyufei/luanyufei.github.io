@@ -1,8 +1,6 @@
 import { BLUEMAP_INLINE_CSS } from "./_bluemap-css.js";
 
 const ORIGIN = "http://n3-10.yxsjcloud.com:20124";
-const CACHE_NAME = "feemc-bluemap-edge-v5";
-const ESTIMATED_TEXTURES_GZ_BYTES = "11588920";
 const ESTIMATED_TEXTURES_RAW_BYTES = "28677897";
 
 const INLINE_CSS_STATIC = BLUEMAP_INLINE_CSS.replace(
@@ -13,7 +11,7 @@ const INLINE_CSS_STATIC = BLUEMAP_INLINE_CSS.replace(
 const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
 (function () {
   var TEX_CACHE_KEY = "feemc-bluemap-client-v2";
-  var TILE_CACHE_PREFIX = "feemc-bluemap-tiles-v2-";
+  var TILE_CACHE_PREFIX = "feemc-bluemap-tiles-v3-";
   var STATIC_TEX_GZ = "/bluemap-assets/textures.json.gz";
   var TEX_TTL_MS = 7 * 24 * 60 * 60 * 1000;
   var origFetch = window.fetch ? window.fetch.bind(window) : null;
@@ -24,14 +22,20 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
 
   var currentHour = Math.floor(Date.now() / 3600000);
   var activeTileCacheName = TILE_CACHE_PREFIX + currentHour;
-  var tileCachePromise = ("caches" in window) ? caches.open(activeTileCacheName).catch(function () { return null; }) : Promise.resolve(null);
+  var tileCachePromise = ("caches" in window)
+    ? caches.open(activeTileCacheName).catch(function () { return null; })
+    : Promise.resolve(null);
 
-  // Clean up old hourly tile caches & legacy texture cache in background
+  // Clean up stale hourly tile caches & legacy caches in background
   if ("caches" in window && caches.keys) {
     caches.keys().then(function (keys) {
       for (var i = 0; i < keys.length; i++) {
         var k = keys[i];
-        if (k === "feemc-bluemap-client-v1" || (k.indexOf(TILE_CACHE_PREFIX) === 0 && k !== activeTileCacheName)) {
+        if (
+          k === "feemc-bluemap-client-v1" ||
+          k.indexOf("feemc-bluemap-tiles-v2-") === 0 ||
+          (k.indexOf(TILE_CACHE_PREFIX) === 0 && k !== activeTileCacheName)
+        ) {
           caches.delete(k).catch(function () {});
         }
       }
@@ -81,7 +85,7 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
       try { absUrl = new URL(rawUrl, window.location.href).href; } catch (e) {}
       var basePath = absUrl.split("?")[0];
 
-      // 1. Textures atlas: local Cache API -> EdgeOne static CDN .json.gz (DecompressionStream) -> origin fallback
+      // 1. Textures atlas: Browser Cache API -> EdgeOne static CDN .json.gz (DecompressionStream) -> origin fallback
       if (basePath.endsWith("/textures.json")) {
         var cleanUrl = basePath;
 
@@ -200,10 +204,10 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
         return fetchStaticCdnGz();
       }
 
-      // 2. Hires .prbm & lowres tiles: Browser Cache API (hourly bucket) -> EdgeOne gzipped CDN
+      // 2. Hires .prbm & tiles: Browser Cache API (hourly bucket) -> EdgeOne native CDN (Brotli/Gzip)
       if (basePath.indexOf("/tiles/") !== -1) {
         var hourBucket = Math.floor(Date.now() / 3600000);
-        var stableUrl = basePath + "?h=" + hourBucket;
+        var stableUrl = basePath + "?h=" + hourBucket + "&v=7";
 
         var onTileDone = function (res) {
           if (!readySent) {
@@ -279,39 +283,6 @@ ${INJECTED_BRIDGE_SCRIPT}
 </body>
 </html>`;
 
-function isGzipBytes(buf) {
-  const u8 = new Uint8Array(buf);
-  return u8.length >= 2 && u8[0] === 0x1f && u8[1] === 0x8b;
-}
-
-async function gzipBuffer(buf) {
-  if (typeof CompressionStream !== "function") return null;
-  try {
-    const cs = new CompressionStream("gzip");
-    const outPromise = new Response(cs.readable).arrayBuffer();
-    const writer = cs.writable.getWriter();
-    writer.write(new Uint8Array(buf)).catch(() => {});
-    writer.close().catch(() => {});
-    return await outPromise;
-  } catch (e) {
-    return { __err: e && e.message ? e.message : String(e) };
-  }
-}
-
-async function gunzipBuffer(buf) {
-  if (typeof DecompressionStream !== "function") return null;
-  try {
-    const ds = new DecompressionStream("gzip");
-    const outPromise = new Response(ds.readable).arrayBuffer();
-    const writer = ds.writable.getWriter();
-    writer.write(new Uint8Array(buf)).catch(() => {});
-    writer.close().catch(() => {});
-    return await outPromise;
-  } catch (e) {
-    return null;
-  }
-}
-
 async function fetchWithRetry(targetUrl, method, headers, attempts = 3) {
   let lastErr;
   for (let i = 0; i < attempts; i++) {
@@ -327,21 +298,6 @@ async function fetchWithRetry(targetUrl, method, headers, attempts = 3) {
     }
   }
   throw lastErr || new Error("Upstream fetch failed");
-}
-
-function buildBinaryResponse(buf, status, contentType, cacheControl, isGzipped, cacheStatus, gzTag, isHead, gzErr) {
-  const headers = new Headers({
-    "content-type": contentType,
-    "cache-control": cacheControl,
-    "access-control-allow-origin": "*",
-    "vary": "Accept-Encoding",
-    "x-feemc-edge-cache": cacheStatus,
-  });
-  if (gzTag) headers.set("x-feemc-gz", gzTag);
-  if (gzErr) headers.set("x-feemc-gz-err", String(gzErr).slice(0, 120));
-  if (isGzipped) headers.set("content-encoding", "gzip");
-  if (buf) headers.set("content-length", String(buf.byteLength));
-  return new Response(isHead ? null : buf, { status, headers });
 }
 
 export async function onRequest(context) {
@@ -370,10 +326,9 @@ async function handleRequest(context) {
   const isLive = /\/live\/(players|markers)\.json$/i.test(subPath);
   const isTextures = /\/textures\.json$/i.test(subPath);
   const isPrbm = /\.prbm$/i.test(subPath);
-  const isPng = /\.png$/i.test(subPath);
-  const isJsonOrConf = /\.(json|conf)$/i.test(subPath) && !isLive && !isTextures;
   const isImmutableAsset = /^\/assets\//i.test(subPath) || /^\/lang\//i.test(subPath);
   const isTile = /\/tiles\//i.test(subPath);
+  const isSettings = /\/settings\.json$/i.test(subPath);
 
   // 1. Instant zero-origin HTML shell & CSS
   if (isIndexHtml) {
@@ -383,7 +338,7 @@ async function handleRequest(context) {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "public, max-age=300, s-maxage=300",
         "access-control-allow-origin": "*",
-        "x-feemc-edge-cache": "BUNDLED",
+        "x-feemc-proxy": "v7-bundled",
       },
     });
   }
@@ -395,12 +350,11 @@ async function handleRequest(context) {
         "content-type": "text/css; charset=utf-8",
         "cache-control": "public, max-age=86400, s-maxage=86400, immutable",
         "access-control-allow-origin": "*",
-        "x-feemc-edge-cache": "BUNDLED",
+        "x-feemc-proxy": "v7-bundled",
       },
     });
   }
 
-  // Redirect static font/favicon/js requests if anything still asks under /bluemap/assets/
   if (subPath === "/assets/Quicksand-06927fae.ttf") {
     return Response.redirect(url.origin + "/bluemap-assets/Quicksand-06927fae.ttf", 301);
   }
@@ -411,74 +365,11 @@ async function handleRequest(context) {
     return Response.redirect(url.origin + "/bluemap-assets/app.v6.js", 301);
   }
 
-  const acceptsGzip = (request.headers.get("accept-encoding") || "").toLowerCase().includes("gzip");
-  const shouldStoreGzip = isPrbm || isJsonOrConf;
-  const useEdgeCache = (request.method === "GET" || isHead) && !isLive && !isTextures;
-
-  const stripQuery = isTextures || isImmutableAsset || isTile || isJsonOrConf;
+  // 2. Zero-CPU streaming proxy backed by EdgeOne's NATIVE CDN site cache + NATIVE C++ Smart Compression!
+  //    (Avoids EdgeOne's caches.open() stream stalls AND avoids slow JS CompressionStream CPU timeouts!)
+  const stripQuery = isTextures || isImmutableAsset || isTile || isSettings;
   const targetUrl = ORIGIN + subPath + (stripQuery ? "" : url.search);
 
-  const hourBucket = Math.floor(Date.now() / 3600000);
-  const cacheKeyUrl = isImmutableAsset
-    ? `${url.origin}/bluemap${subPath}?v=e4`
-    : `${url.origin}/bluemap${subPath}?h=${hourBucket}&v=e4`;
-
-  const cacheControl = isImmutableAsset
-    ? "public, max-age=86400, s-maxage=86400, immutable"
-    : "public, max-age=3600, s-maxage=3600";
-
-  let edgeCache = null;
-  let cacheReq = null;
-  if (useEdgeCache && typeof caches !== "undefined" && caches.open) {
-    try {
-      edgeCache = await caches.open(CACHE_NAME);
-      cacheReq = new Request(cacheKeyUrl, {
-        eo: { cacheKey: cacheKeyUrl },
-      });
-      const cached = await edgeCache.match(cacheReq);
-      if (cached) {
-        if (cached.status === 404 || cached.status === 204) {
-          return new Response(null, {
-            status: cached.status,
-            headers: {
-              "cache-control": "public, max-age=600, s-maxage=600",
-              "access-control-allow-origin": "*",
-              "x-feemc-edge-cache": "HIT-404",
-            },
-          });
-        }
-        // Buffer into ArrayBuffer (never pass cached.body stream directly — avoids EdgeOne stream stall bug!)
-        const buf = await cached.arrayBuffer();
-        const origCt = cached.headers.get("x-feemc-orig-ct") || cached.headers.get("content-type") || "application/octet-stream";
-        const bufIsGz = isGzipBytes(buf);
-
-        if (shouldStoreGzip) {
-          if (acceptsGzip) {
-            if (bufIsGz) {
-              return buildBinaryResponse(buf, cached.status, origCt, cacheControl, true, "HIT", "hit-gz", isHead);
-            }
-            const gzRes = await gzipBuffer(buf);
-            if (gzRes && gzRes instanceof ArrayBuffer) {
-              return buildBinaryResponse(gzRes, cached.status, origCt, cacheControl, true, "HIT", "hit-regz", isHead);
-            }
-            // Fallback: let EdgeOne platform smart-compress text/plain (fetch().arrayBuffer() ignores Content-Type)
-            const fallbackCt = isPrbm ? "text/plain" : origCt;
-            const errMsg = gzRes && gzRes.__err ? gzRes.__err : "no-cs";
-            return buildBinaryResponse(buf, cached.status, fallbackCt, cacheControl, false, "HIT", "hit-platform-gz", isHead, errMsg);
-          } else {
-            const plainBuf = bufIsGz ? (await gunzipBuffer(buf)) || buf : buf;
-            return buildBinaryResponse(plainBuf, cached.status, origCt, cacheControl, false, "HIT", "hit-plain", isHead);
-          }
-        }
-
-        return buildBinaryResponse(buf, cached.status, origCt, cacheControl, false, "HIT", "hit-raw", isHead);
-      }
-    } catch (e) {
-      edgeCache = null;
-    }
-  }
-
-  // 2. Fetch from upstream Minecraft BlueMap server
   const reqHeaders = new Headers();
   for (const name of ["accept", "if-modified-since", "if-none-match"]) {
     const val = request.headers.get(name);
@@ -500,115 +391,40 @@ async function handleRequest(context) {
     });
   }
 
-  // 3. Cache & return 404 / 204 missing tiles for 10 min so edge-of-map panning never stalls on origin
-  if (upstream.status === 404 || upstream.status === 204) {
-    if (edgeCache && cacheReq && (isTile || isImmutableAsset)) {
-      try {
-        const emptyCacheRes = new Response(null, {
-          status: upstream.status,
-          headers: {
-            "cache-control": "public, max-age=600, s-maxage=600",
-            "access-control-allow-origin": "*",
-          },
-        });
-        const p = edgeCache.put(cacheReq, emptyCacheRes).catch(() => {});
-        if (typeof context.waitUntil === "function") context.waitUntil(p);
-      } catch (e) {}
-    }
-    return new Response(null, {
-      status: upstream.status,
-      headers: {
-        "cache-control": isLive ? "public, max-age=5" : "public, max-age=600, s-maxage=600",
-        "access-control-allow-origin": "*",
-        "x-feemc-edge-cache": "MISS-404",
-      },
-    });
-  }
-
-  // 4. Buffered, guaranteed-gzipped path for .prbm hires tiles & JSON/conf (18x smaller!)
-  if (useEdgeCache && upstream.ok && shouldStoreGzip) {
-    const origCt = upstream.headers.get("content-type") || (isPrbm ? "application/octet-stream" : "application/json; charset=utf-8");
-    const rawBuf = await upstream.arrayBuffer();
-    const rawIsGz = isGzipBytes(rawBuf);
-    let gzBuf = null;
-    let gzErr = "";
-    let gzTag = "";
-
-    if (rawIsGz) {
-      gzBuf = rawBuf;
-      gzTag = "miss-pass";
-    } else {
-      const gzRes = await gzipBuffer(rawBuf);
-      if (gzRes && gzRes instanceof ArrayBuffer) {
-        gzBuf = gzRes;
-        gzTag = "miss-cs";
-      } else {
-        gzErr = gzRes && gzRes.__err ? gzRes.__err : "no-cs";
-        gzTag = "miss-platform-gz";
-      }
-    }
-
-    const toStore = gzBuf || rawBuf;
-    if (edgeCache && cacheReq) {
-      try {
-        const storeHeaders = new Headers({
-          "content-type": "application/octet-stream",
-          "x-feemc-orig-ct": origCt,
-          "cache-control": cacheControl,
-          "access-control-allow-origin": "*",
-        });
-        const p = edgeCache.put(cacheReq, new Response(toStore.slice(0), { status: 200, headers: storeHeaders })).catch(() => {});
-        if (typeof context.waitUntil === "function") context.waitUntil(p);
-      } catch (e) {}
-    }
-
-    if (acceptsGzip && gzBuf) {
-      return buildBinaryResponse(gzBuf, 200, origCt, cacheControl, true, "MISS", gzTag, isHead);
-    }
-    if (acceptsGzip && !gzBuf) {
-      // EdgeOne platform auto-gzips/brotlis text/plain & application/json at native C++ speed!
-      const fallbackCt = isPrbm ? "text/plain" : origCt;
-      return buildBinaryResponse(rawBuf, 200, fallbackCt, cacheControl, false, "MISS", gzTag, isHead, gzErr);
-    }
-    const plainBuf = rawIsGz ? (await gunzipBuffer(rawBuf)) || rawBuf : rawBuf;
-    return buildBinaryResponse(plainBuf, 200, origCt, cacheControl, false, "MISS", "miss-plain", isHead);
-  }
-
-  // 5. Buffered path for lowres .png tiles & small static assets (eliminates cached.body stream stalls)
-  if (useEdgeCache && upstream.ok && (isPng || isImmutableAsset)) {
-    const origCt = upstream.headers.get("content-type") || (isPng ? "image/png" : "application/octet-stream");
-    const buf = await upstream.arrayBuffer();
-    if (edgeCache && cacheReq) {
-      try {
-        const storeHeaders = new Headers({
-          "content-type": origCt,
-          "x-feemc-orig-ct": origCt,
-          "cache-control": cacheControl,
-          "access-control-allow-origin": "*",
-        });
-        const p = edgeCache.put(cacheReq, new Response(buf.slice(0), { status: 200, headers: storeHeaders })).catch(() => {});
-        if (typeof context.waitUntil === "function") context.waitUntil(p);
-      } catch (e) {}
-    }
-    return buildBinaryResponse(buf, 200, origCt, cacheControl, false, "MISS", "miss-raw", isHead);
-  }
-
-  // 6. Streaming pass-through for live/*.json and textures.json fallback
   const resHeaders = new Headers(upstream.headers);
   resHeaders.delete("content-encoding");
   resHeaders.delete("content-length");
   resHeaders.delete("transfer-encoding");
   resHeaders.delete("x-frame-options");
   resHeaders.set("access-control-allow-origin", "*");
-  resHeaders.set("x-feemc-edge-cache", "BYPASS");
+  resHeaders.set("vary", "Accept-Encoding");
+  resHeaders.set("x-feemc-proxy", "v7-native-cdn");
+
+  // CRITICAL: BlueMap's FileLoader reads .prbm via response.arrayBuffer() (Content-Type agnostic).
+  // EdgeOne CDN never auto-compresses application/octet-stream (causing 18x bloat: 50KB -> 925KB!),
+  // whereas text/plain triggers EdgeOne's native C++ Gzip/Brotli compression at wire speed!
+  if (isPrbm && upstream.ok) {
+    resHeaders.set("content-type", "text/plain");
+  }
+
+  if (upstream.status === 404 || upstream.status === 204) {
+    resHeaders.set("cache-control", isLive ? "public, max-age=5" : "public, max-age=600, s-maxage=600");
+    return new Response(null, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: resHeaders,
+    });
+  }
 
   if (isTextures) {
     resHeaders.set("x-estimated-bytes", ESTIMATED_TEXTURES_RAW_BYTES);
     resHeaders.set("cache-control", "public, max-age=86400, s-maxage=86400");
   } else if (isLive) {
     resHeaders.set("cache-control", "public, max-age=5");
+  } else if (isImmutableAsset) {
+    resHeaders.set("cache-control", "public, max-age=86400, s-maxage=86400, immutable");
   } else {
-    resHeaders.set("cache-control", cacheControl);
+    resHeaders.set("cache-control", "public, max-age=3600, s-maxage=3600");
   }
 
   return new Response(isHead ? null : upstream.body, {
