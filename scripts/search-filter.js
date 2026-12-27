@@ -4,7 +4,8 @@
 const isDocument = (url) =>
   (/\/$/.test(url) || /\.html$/.test(url)) &&
   !/^\/games\/.+\//.test(url) &&
-  !/^\/music\/tracks\//.test(url);
+  !/^\/music\/tracks\//.test(url) &&
+  !/^\/bluemap-assets\//.test(url);
 
 const keepDocuments = (xml) =>
   xml.replace(/<entry>[\s\S]*?<\/entry>/g, (entry) => {
@@ -23,7 +24,7 @@ const readRoute = (routeName) => {
   });
 };
 
-const SITEMAP_EXCLUDE_RE = /\/(vercel\.json|data\/|404\.html|music\/tracks\/)/;
+const SITEMAP_EXCLUDE_RE = /\/(vercel\.json|data\/|404\.html|music\/tracks\/|bluemap-assets\/)/;
 
 const filterSitemap = (xml) =>
   xml.replace(/<url>[\s\S]*?<\/url>\s*/g, (entry) => {

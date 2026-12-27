@@ -1,17 +1,42 @@
 import { BLUEMAP_INLINE_CSS } from "./_bluemap-css.js";
 
 const ORIGIN = "http://n3-10.yxsjcloud.com:20124";
-const CACHE_NAME = "feemc-bluemap-edge-v3";
-const ESTIMATED_TEXTURES_BYTES = "30104988";
+const CACHE_NAME = "feemc-bluemap-edge-v4";
+const ESTIMATED_TEXTURES_GZ_BYTES = "11588920";
+const ESTIMATED_TEXTURES_RAW_BYTES = "28677897";
+
+const INLINE_CSS_STATIC = BLUEMAP_INLINE_CSS.replace(
+  /url\(\.\/assets\/Quicksand-06927fae\.ttf\)/g,
+  "url(/bluemap-assets/Quicksand-06927fae.ttf)"
+);
 
 const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
 (function () {
-  var CACHE_KEY = "feemc-bluemap-client-v1";
-  var TEX_TTL_MS = 24 * 60 * 60 * 1000;
+  var TEX_CACHE_KEY = "feemc-bluemap-client-v2";
+  var TILE_CACHE_PREFIX = "feemc-bluemap-tiles-v2-";
+  var STATIC_TEX_GZ = "/bluemap-assets/textures.json.gz";
+  var TEX_TTL_MS = 7 * 24 * 60 * 60 * 1000;
   var origFetch = window.fetch ? window.fetch.bind(window) : null;
   var tilesDone = 0;
   var texDone = false;
+  var texDoneAt = 0;
   var readySent = false;
+
+  var currentHour = Math.floor(Date.now() / 3600000);
+  var activeTileCacheName = TILE_CACHE_PREFIX + currentHour;
+  var tileCachePromise = ("caches" in window) ? caches.open(activeTileCacheName).catch(function () { return null; }) : Promise.resolve(null);
+
+  // Clean up old hourly tile caches & legacy texture cache in background
+  if ("caches" in window && caches.keys) {
+    caches.keys().then(function (keys) {
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        if (k === "feemc-bluemap-client-v1" || (k.indexOf(TILE_CACHE_PREFIX) === 0 && k !== activeTileCacheName)) {
+          caches.delete(k).catch(function () {});
+        }
+      }
+    }).catch(function () {});
+  }
 
   function notify(pct, stage, detail) {
     try {
@@ -33,10 +58,18 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
 
   function checkReady() {
     if (readySent) return;
-    if (texDone && tilesDone >= 3 && !isLoadingVisible() && document.querySelector("canvas")) {
+    if (!texDone || isLoadingVisible() || !document.querySelector("canvas")) return;
+    if (tilesDone >= 2 || (texDoneAt && Date.now() - texDoneAt > 1200)) {
       readySent = true;
       notify(100, "地图加载完成", "");
     }
+  }
+
+  function markTexReady(stage, detail) {
+    texDone = true;
+    texDoneAt = Date.now();
+    notify(86, stage || "材质解析完成，正在渲染 3D 地形…", detail || "");
+    setTimeout(checkReady, 180);
   }
 
   notify(10, "正在初始化 BlueMap 引擎…", "");
@@ -48,39 +81,34 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
       try { absUrl = new URL(rawUrl, window.location.href).href; } catch (e) {}
       var basePath = absUrl.split("?")[0];
 
+      // 1. Textures atlas: local Cache API -> EdgeOne static CDN .json.gz (DecompressionStream) -> origin fallback
       if (basePath.endsWith("/textures.json")) {
         var cleanUrl = basePath;
-        var doNetworkFetch = function () {
+
+        var fetchOriginFallback = function () {
           notify(18, "正在下载 ATM10A 模组材质图集…", "首次访问需加载全模组材质，完成后自动缓存");
-          return origFetch(cleanUrl, init).then(function (res) {
+          return origFetch(cleanUrl, { credentials: "same-origin" }).then(function (res) {
             if (!res.ok || !res.body || !res.body.getReader) {
-              texDone = true;
-              notify(86, "材质加载完成，正在构建 3D 沙盘…", "");
-              setTimeout(checkReady, 200);
+              markTexReady();
               return res;
             }
-            var total = Number(res.headers.get("content-length")) || Number(res.headers.get("x-estimated-bytes")) || 30104988;
+            var total = Number(res.headers.get("content-length")) || Number(res.headers.get("x-estimated-bytes")) || 28677897;
             var reader = res.body.getReader();
             var chunks = [];
             var loaded = 0;
             var lastEmit = 0;
-
             function pump() {
               return reader.read().then(function (step) {
                 if (step.done) {
                   var blob = new Blob(chunks, { type: "application/json" });
-                  var outHeaders = new Headers(res.headers);
-                  outHeaders.set("content-type", "application/json");
-                  outHeaders.set("x-feemc-cached-at", String(Date.now()));
+                  var outHeaders = new Headers({ "content-type": "application/json", "x-feemc-cached-at": String(Date.now()) });
                   if ("caches" in window) {
-                    caches.open(CACHE_KEY).then(function (c) {
+                    caches.open(TEX_CACHE_KEY).then(function (c) {
                       return c.put(cleanUrl, new Response(blob.slice(0), { status: 200, headers: outHeaders }));
                     }).catch(function () {});
                   }
-                  texDone = true;
-                  notify(86, "材质解析完成，正在渲染 3D 地形…", "");
-                  setTimeout(checkReady, 250);
-                  return new Response(blob, { status: res.status, statusText: res.statusText, headers: outHeaders });
+                  markTexReady();
+                  return new Response(blob, { status: 200, headers: outHeaders });
                 }
                 chunks.push(step.value);
                 loaded += step.value.byteLength;
@@ -88,9 +116,8 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
                 if (now - lastEmit > 120) {
                   lastEmit = now;
                   var ratio = Math.min(1, loaded / total);
-                  var pct = 18 + Math.round(ratio * 66);
                   notify(
-                    pct,
+                    18 + Math.round(ratio * 66),
                     "正在下载 ATM10A 模组材质图集…",
                     (loaded / 1048576).toFixed(1) + " / " + (total / 1048576).toFixed(1) + " MB"
                   );
@@ -102,38 +129,112 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
           });
         };
 
+        var fetchStaticCdnGz = function () {
+          if (typeof DecompressionStream !== "function") return fetchOriginFallback();
+          notify(18, "正在从 CDN 极速下载模组材质图集…", "首次访问下载压缩图集 (11.1 MB)，完成后永久缓存");
+          return origFetch(STATIC_TEX_GZ, { credentials: "same-origin" }).then(function (res) {
+            if (!res.ok || !res.body || !res.body.getReader) {
+              return fetchOriginFallback();
+            }
+            var total = Number(res.headers.get("content-length")) || 11588920;
+            var reader = res.body.getReader();
+            var chunks = [];
+            var loaded = 0;
+            var lastEmit = 0;
+
+            function pumpGz() {
+              return reader.read().then(function (step) {
+                if (step.done) {
+                  notify(82, "正在本地极速解压材质图集…", "");
+                  var gzBlob = new Blob(chunks, { type: "application/gzip" });
+                  var ds = new DecompressionStream("gzip");
+                  var decompressedStream = gzBlob.stream().pipeThrough(ds);
+                  return new Response(decompressedStream).blob().then(function (jsonBlob) {
+                    var typedBlob = new Blob([jsonBlob], { type: "application/json" });
+                    var outHeaders = new Headers({
+                      "content-type": "application/json",
+                      "x-feemc-cached-at": String(Date.now())
+                    });
+                    if ("caches" in window) {
+                      caches.open(TEX_CACHE_KEY).then(function (c) {
+                        return c.put(cleanUrl, new Response(typedBlob.slice(0), { status: 200, headers: outHeaders }));
+                      }).catch(function () {});
+                    }
+                    markTexReady("材质解压完成，正在按需渲染 3D 地形…", "");
+                    return new Response(typedBlob, { status: 200, headers: outHeaders });
+                  });
+                }
+                chunks.push(step.value);
+                loaded += step.value.byteLength;
+                var now = Date.now();
+                if (now - lastEmit > 100) {
+                  lastEmit = now;
+                  var ratio = Math.min(1, loaded / total);
+                  notify(
+                    18 + Math.round(ratio * 62),
+                    "正在从 CDN 极速下载模组材质图集…",
+                    (loaded / 1048576).toFixed(1) + " / " + (total / 1048576).toFixed(1) + " MB"
+                  );
+                }
+                return pumpGz();
+              });
+            }
+            return pumpGz();
+          }).catch(fetchOriginFallback);
+        };
+
         if ("caches" in window) {
-          return caches.open(CACHE_KEY).then(function (cache) {
+          return caches.open(TEX_CACHE_KEY).then(function (cache) {
             return cache.match(cleanUrl).then(function (hit) {
               if (hit) {
                 var ts = Number(hit.headers.get("x-feemc-cached-at") || 0);
                 if (!ts || (Date.now() - ts < TEX_TTL_MS)) {
-                  texDone = true;
-                  notify(85, "已命中本地材质缓存，正在渲染地形…", "极速缓存模式");
-                  setTimeout(checkReady, 200);
+                  markTexReady("已命中本地材质缓存，正在渲染地形…", "极速缓存模式");
                   return hit;
                 }
               }
-              return doNetworkFetch();
+              return fetchStaticCdnGz();
             });
-          }).catch(doNetworkFetch);
+          }).catch(fetchStaticCdnGz);
         }
-        return doNetworkFetch();
+        return fetchStaticCdnGz();
       }
 
+      // 2. Hires .prbm & lowres tiles: Browser Cache API (hourly bucket) -> EdgeOne gzipped CDN
       if (basePath.indexOf("/tiles/") !== -1) {
         var hourBucket = Math.floor(Date.now() / 3600000);
         var stableUrl = basePath + "?h=" + hourBucket;
-        var nextReq = (typeof input === "string") ? stableUrl : new Request(stableUrl, input);
-        return origFetch(nextReq, init).then(function (res) {
+
+        var onTileDone = function (res) {
           if (!readySent) {
             tilesDone++;
             if (texDone) {
-              notify(Math.min(98, 86 + tilesDone * 2), "正在加载 3D 地形切片…", "已载入 " + tilesDone + " 块");
+              notify(Math.min(98, 86 + tilesDone * 3), "正在加载 3D 精细地形切片…", "已载入 " + tilesDone + " 块");
             }
             checkReady();
           }
           return res;
+        };
+
+        var fetchAndCacheTile = function (cache) {
+          return origFetch(stableUrl, { credentials: "same-origin" }).then(function (res) {
+            if (cache && (res.status === 200 || res.status === 404 || res.status === 204)) {
+              try {
+                cache.put(stableUrl, res.clone()).catch(function () {});
+              } catch (e) {}
+            }
+            return onTileDone(res);
+          });
+        };
+
+        return tileCachePromise.then(function (cache) {
+          if (!cache) return fetchAndCacheTile(null);
+          return cache.match(stableUrl).then(function (hit) {
+            if (hit) return onTileDone(hit);
+            return fetchAndCacheTile(cache);
+          }).catch(function () {
+            return fetchAndCacheTile(null);
+          });
         });
       }
 
@@ -151,9 +252,49 @@ const INJECTED_BRIDGE_SCRIPT = String.raw`<script>
       return;
     }
     checkReady();
-  }, 200);
+  }, 180);
 })();
 </script>`;
+
+const STATIC_INDEX_HTML = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="version" content="5.7">
+  <meta name="theme-color" content="#121211">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="/bluemap-assets/favicon-8768b872.png">
+  <title>Fee MC World 实时地图</title>
+  <style id="feemc-bluemap-css">
+${INLINE_CSS_STATIC}
+  </style>
+${INJECTED_BRIDGE_SCRIPT}
+  <script type="module" crossorigin src="/bluemap-assets/app.v6.js"></script>
+</head>
+<body>
+  <noscript><strong>请启用 JavaScript 以查看 Fee MC World 3D 互动地图。</strong></noscript>
+  <div id="map-container"></div>
+  <div id="app"></div>
+</body>
+</html>`;
+
+function isGzipBytes(buf) {
+  const u8 = new Uint8Array(buf);
+  return u8.length >= 2 && u8[0] === 0x1f && u8[1] === 0x8b;
+}
+
+async function gzipBuffer(buf) {
+  const cs = new CompressionStream("gzip");
+  const stream = new Blob([buf]).stream().pipeThrough(cs);
+  return await new Response(stream).arrayBuffer();
+}
+
+async function gunzipBuffer(buf) {
+  const ds = new DecompressionStream("gzip");
+  const stream = new Blob([buf]).stream().pipeThrough(ds);
+  return await new Response(stream).arrayBuffer();
+}
 
 async function fetchWithRetry(targetUrl, method, headers, attempts = 3) {
   let lastErr;
@@ -172,25 +313,55 @@ async function fetchWithRetry(targetUrl, method, headers, attempts = 3) {
   throw lastErr || new Error("Upstream fetch failed");
 }
 
+function buildBinaryResponse(buf, status, contentType, cacheControl, isGzipped, cacheStatus, gzTag, isHead) {
+  const headers = new Headers({
+    "content-type": contentType,
+    "cache-control": cacheControl,
+    "access-control-allow-origin": "*",
+    "vary": "Accept-Encoding",
+    "x-feemc-edge-cache": cacheStatus,
+  });
+  if (gzTag) headers.set("x-feemc-gz", gzTag);
+  if (isGzipped) headers.set("content-encoding", "gzip");
+  if (buf) headers.set("content-length", String(buf.byteLength));
+  return new Response(isHead ? null : buf, { status, headers });
+}
+
 export async function onRequest(context) {
   const { request } = context;
   const url = new URL(request.url);
+  const isHead = request.method === "HEAD";
 
   if (url.pathname === "/bluemap" || url.pathname === "/bluemap/") {
     return Response.redirect(url.origin + "/bluemap/index.html" + url.search, 301);
   }
 
   const subPath = url.pathname.replace(/^\/bluemap/, "") || "/index.html";
-  const isLive = /\/live\/(players|markers)\.json$/i.test(subPath);
   const isIndexHtml = subPath === "/index.html";
-  const isTextures = /\/textures\.json$/i.test(subPath);
   const isCss = subPath === "/assets/index-ffb10548.css";
+  const isLive = /\/live\/(players|markers)\.json$/i.test(subPath);
+  const isTextures = /\/textures\.json$/i.test(subPath);
+  const isPrbm = /\.prbm$/i.test(subPath);
+  const isPng = /\.png$/i.test(subPath);
+  const isJsonOrConf = /\.(json|conf)$/i.test(subPath) && !isLive && !isTextures;
   const isImmutableAsset = /^\/assets\//i.test(subPath) || /^\/lang\//i.test(subPath);
   const isTile = /\/tiles\//i.test(subPath);
 
-  // Serve BlueMap's 19 KB CSS directly from Edge Function bundle with zero origin dependency!
+  // 1. Instant zero-origin HTML shell & CSS
+  if (isIndexHtml) {
+    return new Response(isHead ? null : STATIC_INDEX_HTML, {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "public, max-age=300, s-maxage=300",
+        "access-control-allow-origin": "*",
+        "x-feemc-edge-cache": "BUNDLED",
+      },
+    });
+  }
+
   if (isCss) {
-    return new Response(request.method === "HEAD" ? null : BLUEMAP_INLINE_CSS, {
+    return new Response(isHead ? null : INLINE_CSS_STATIC, {
       status: 200,
       headers: {
         "content-type": "text/css; charset=utf-8",
@@ -201,14 +372,32 @@ export async function onRequest(context) {
     });
   }
 
-  const stripQuery = isTextures || isImmutableAsset || isTile || isIndexHtml || /\/settings\.json$/i.test(subPath);
+  // Redirect static font/favicon/js requests if anything still asks under /bluemap/assets/
+  if (subPath === "/assets/Quicksand-06927fae.ttf") {
+    return Response.redirect(url.origin + "/bluemap-assets/Quicksand-06927fae.ttf", 301);
+  }
+  if (subPath === "/assets/favicon-8768b872.png") {
+    return Response.redirect(url.origin + "/bluemap-assets/favicon-8768b872.png", 301);
+  }
+  if (subPath === "/assets/index-b72fc5a8.js") {
+    return Response.redirect(url.origin + "/bluemap-assets/app.v6.js", 301);
+  }
+
+  const acceptsGzip = (request.headers.get("accept-encoding") || "").toLowerCase().includes("gzip");
+  const shouldStoreGzip = (isPrbm || isJsonOrConf) && typeof CompressionStream === "function";
+  const useEdgeCache = (request.method === "GET" || isHead) && !isLive && !isTextures;
+
+  const stripQuery = isTextures || isImmutableAsset || isTile || isJsonOrConf;
   const targetUrl = ORIGIN + subPath + (stripQuery ? "" : url.search);
 
-  const useEdgeCache = request.method === "GET" && !isLive && !isTextures && !isIndexHtml;
   const hourBucket = Math.floor(Date.now() / 3600000);
   const cacheKeyUrl = isImmutableAsset
-    ? `${url.origin}/bluemap${subPath}`
-    : `${url.origin}/bluemap${subPath}?h=${hourBucket}`;
+    ? `${url.origin}/bluemap${subPath}?v=e4`
+    : `${url.origin}/bluemap${subPath}?h=${hourBucket}&v=e4`;
+
+  const cacheControl = isImmutableAsset
+    ? "public, max-age=86400, s-maxage=86400, immutable"
+    : "public, max-age=3600, s-maxage=3600";
 
   let edgeCache = null;
   let cacheReq = null;
@@ -220,19 +409,42 @@ export async function onRequest(context) {
       });
       const cached = await edgeCache.match(cacheReq);
       if (cached) {
-        const hitHeaders = new Headers(cached.headers);
-        hitHeaders.set("x-feemc-edge-cache", "HIT");
-        return new Response(cached.body, {
-          status: cached.status,
-          statusText: cached.statusText,
-          headers: hitHeaders,
-        });
+        if (cached.status === 404 || cached.status === 204) {
+          return new Response(null, {
+            status: cached.status,
+            headers: {
+              "cache-control": "public, max-age=600, s-maxage=600",
+              "access-control-allow-origin": "*",
+              "x-feemc-edge-cache": "HIT-404",
+            },
+          });
+        }
+        // Buffer into ArrayBuffer (never pass cached.body stream directly — avoids EdgeOne stream stall bug!)
+        const buf = await cached.arrayBuffer();
+        const origCt = cached.headers.get("x-feemc-orig-ct") || cached.headers.get("content-type") || "application/octet-stream";
+        const bufIsGz = isGzipBytes(buf);
+
+        if (shouldStoreGzip) {
+          if (acceptsGzip) {
+            if (bufIsGz) {
+              return buildBinaryResponse(buf, cached.status, origCt, cacheControl, true, "HIT", "hit-gz", isHead);
+            }
+            const gzBuf = await gzipBuffer(buf);
+            return buildBinaryResponse(gzBuf, cached.status, origCt, cacheControl, true, "HIT", "hit-regz", isHead);
+          } else {
+            const plainBuf = bufIsGz && typeof DecompressionStream === "function" ? await gunzipBuffer(buf) : buf;
+            return buildBinaryResponse(plainBuf, cached.status, origCt, cacheControl, false, "HIT", "hit-plain", isHead);
+          }
+        }
+
+        return buildBinaryResponse(buf, cached.status, origCt, cacheControl, false, "HIT", "hit-raw", isHead);
       }
     } catch (e) {
       edgeCache = null;
     }
   }
 
+  // 2. Fetch from upstream Minecraft BlueMap server
   const reqHeaders = new Headers();
   for (const name of ["accept", "if-modified-since", "if-none-match"]) {
     const val = request.headers.get(name);
@@ -243,7 +455,7 @@ export async function onRequest(context) {
   try {
     upstream = await fetchWithRetry(
       targetUrl,
-      request.method === "HEAD" ? "GET" : request.method,
+      isHead ? "GET" : request.method,
       reqHeaders,
       isTextures ? 2 : 3
     );
@@ -254,65 +466,102 @@ export async function onRequest(context) {
     });
   }
 
+  // 3. Cache & return 404 / 204 missing tiles for 10 min so edge-of-map panning never stalls on origin
+  if (upstream.status === 404 || upstream.status === 204) {
+    if (edgeCache && cacheReq && (isTile || isImmutableAsset)) {
+      try {
+        const emptyCacheRes = new Response(null, {
+          status: upstream.status,
+          headers: {
+            "cache-control": "public, max-age=600, s-maxage=600",
+            "access-control-allow-origin": "*",
+          },
+        });
+        const p = edgeCache.put(cacheReq, emptyCacheRes).catch(() => {});
+        if (typeof context.waitUntil === "function") context.waitUntil(p);
+      } catch (e) {}
+    }
+    return new Response(null, {
+      status: upstream.status,
+      headers: {
+        "cache-control": isLive ? "public, max-age=5" : "public, max-age=600, s-maxage=600",
+        "access-control-allow-origin": "*",
+        "x-feemc-edge-cache": "MISS-404",
+      },
+    });
+  }
+
+  // 4. Buffered, guaranteed-gzipped path for .prbm hires tiles & JSON/conf (18x smaller!)
+  if (useEdgeCache && upstream.ok && shouldStoreGzip) {
+    const origCt = upstream.headers.get("content-type") || (isPrbm ? "application/octet-stream" : "application/json; charset=utf-8");
+    const rawBuf = await upstream.arrayBuffer();
+    const rawIsGz = isGzipBytes(rawBuf);
+    const gzBuf = rawIsGz ? rawBuf : await gzipBuffer(rawBuf);
+    const gzTag = rawIsGz ? "miss-pass" : "miss-cs";
+
+    // Store opaque gzipped bytes in edgeCache WITHOUT content-encoding so EdgeOne cache NEVER decompresses it!
+    if (edgeCache && cacheReq) {
+      try {
+        const storeHeaders = new Headers({
+          "content-type": "application/octet-stream",
+          "x-feemc-orig-ct": origCt,
+          "cache-control": cacheControl,
+          "access-control-allow-origin": "*",
+        });
+        const p = edgeCache.put(cacheReq, new Response(gzBuf.slice(0), { status: 200, headers: storeHeaders })).catch(() => {});
+        if (typeof context.waitUntil === "function") context.waitUntil(p);
+      } catch (e) {}
+    }
+
+    if (acceptsGzip) {
+      return buildBinaryResponse(gzBuf, 200, origCt, cacheControl, true, "MISS", gzTag, isHead);
+    }
+    const plainBuf = rawIsGz && typeof DecompressionStream === "function" ? await gunzipBuffer(rawBuf) : rawBuf;
+    return buildBinaryResponse(plainBuf, 200, origCt, cacheControl, false, "MISS", "miss-plain", isHead);
+  }
+
+  // 5. Buffered path for lowres .png tiles & small static assets (eliminates cached.body stream stalls)
+  if (useEdgeCache && upstream.ok && (isPng || isImmutableAsset)) {
+    const origCt = upstream.headers.get("content-type") || (isPng ? "image/png" : "application/octet-stream");
+    const buf = await upstream.arrayBuffer();
+    if (edgeCache && cacheReq) {
+      try {
+        const storeHeaders = new Headers({
+          "content-type": origCt,
+          "x-feemc-orig-ct": origCt,
+          "cache-control": cacheControl,
+          "access-control-allow-origin": "*",
+        });
+        const p = edgeCache.put(cacheReq, new Response(buf.slice(0), { status: 200, headers: storeHeaders })).catch(() => {});
+        if (typeof context.waitUntil === "function") context.waitUntil(p);
+      } catch (e) {}
+    }
+    return buildBinaryResponse(buf, 200, origCt, cacheControl, false, "MISS", "miss-raw", isHead);
+  }
+
+  // 6. Streaming pass-through for live/*.json and textures.json fallback
   const resHeaders = new Headers(upstream.headers);
   resHeaders.delete("content-encoding");
   resHeaders.delete("content-length");
   resHeaders.delete("transfer-encoding");
   resHeaders.delete("x-frame-options");
   resHeaders.set("access-control-allow-origin", "*");
-  resHeaders.set("x-feemc-edge-cache", "MISS");
+  resHeaders.set("x-feemc-edge-cache", "BYPASS");
 
   if (isTextures) {
-    resHeaders.set("x-estimated-bytes", ESTIMATED_TEXTURES_BYTES);
+    resHeaders.set("x-estimated-bytes", ESTIMATED_TEXTURES_RAW_BYTES);
     resHeaders.set("cache-control", "public, max-age=86400, s-maxage=86400");
   } else if (isLive) {
     resHeaders.set("cache-control", "public, max-age=5");
-  } else if (isIndexHtml) {
-    resHeaders.set("cache-control", "public, max-age=0, must-revalidate");
-  } else if (isImmutableAsset) {
-    resHeaders.set("cache-control", "public, max-age=86400, s-maxage=86400, immutable");
   } else {
-    resHeaders.set("cache-control", "public, max-age=3600, s-maxage=3600");
+    resHeaders.set("cache-control", cacheControl);
   }
 
-  if (isIndexHtml && upstream.ok && request.method !== "HEAD") {
-    let html = await upstream.text();
-    // Inline BlueMap's 19 KB stylesheet directly into index.html so CSS can NEVER fail, time out, or get blocked!
-    const styleBlock = "<style id=\"feemc-bluemap-css\">\n" + BLUEMAP_INLINE_CSS + "\n</style>";
-    if (html.includes('<link rel="stylesheet" href="./assets/index-ffb10548.css">')) {
-      html = html.replace('<link rel="stylesheet" href="./assets/index-ffb10548.css">', styleBlock);
-    } else if (html.includes("</head>")) {
-      html = html.replace("</head>", styleBlock + "\n</head>");
-    }
-    if (html.includes("</head>")) {
-      html = html.replace("</head>", INJECTED_BRIDGE_SCRIPT + "\n</head>");
-    } else {
-      html = INJECTED_BRIDGE_SCRIPT + html;
-    }
-    return new Response(html, {
-      status: upstream.status,
-      statusText: upstream.statusText,
-      headers: resHeaders,
-    });
-  }
-
-  const response = new Response(request.method === "HEAD" ? null : upstream.body, {
+  return new Response(isHead ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: resHeaders,
   });
-
-  if (edgeCache && cacheReq && (upstream.status === 200 || upstream.status === 204)) {
-    try {
-      const toCache = response.clone();
-      const putPromise = edgeCache.put(cacheReq, toCache).catch(() => {});
-      if (typeof context.waitUntil === "function") {
-        context.waitUntil(putPromise);
-      }
-    } catch (e) {}
-  }
-
-  return response;
 }
 
 export default onRequest;
